@@ -643,7 +643,13 @@ private fun NavigationContent(
                         userId = userId,
                         authToken = authToken,
                         api = manualAccountsApi,
-                        managementApi = manualAccountManagementApi
+                        managementApi = manualAccountManagementApi,
+                        onAccountChanged = {
+                            transactionsLoadVersion++
+                            loadingTransactionsPage = null
+                            transactionsLoading = false
+                            transactionsLoadedOnce = false
+                        }
                     )
                 }
                 return

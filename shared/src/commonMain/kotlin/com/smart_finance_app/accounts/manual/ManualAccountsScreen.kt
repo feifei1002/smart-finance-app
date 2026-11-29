@@ -64,7 +64,8 @@ fun ManualAccountsScreen(
     userId: String,
     authToken: String,
     api: ManualAccountsApi,
-    managementApi: ManualAccountManagementApi
+    managementApi: ManualAccountManagementApi,
+    onAccountChanged: () -> Unit = {}
 ) {
     key(userId, api, managementApi) {
         var selectedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,7 +89,8 @@ fun ManualAccountsScreen(
                     onDeleted = {
                         selectedAccountId = null
                         stateHolder.removeState("details:$accountId")
-                    }
+                    },
+                    onAccountChanged = onAccountChanged
                 )
             }
         }

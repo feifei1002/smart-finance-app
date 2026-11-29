@@ -196,7 +196,8 @@ internal suspend fun executeManualAccountCommand(
                 if (name.isEmpty() || name.length > 100) invalidAccountManagement("Account name must have 1 to 100 characters")
                 if (name.any { it.isISOControl() }) invalidAccountManagement("Account name contains unsupported characters")
                 val type = command.type ?: invalidAccountManagement("Account type is required")
-                if (type != ManualAccountType.CREDIT_CARD &&
+                if (type != current.account.type &&
+                    type != ManualAccountType.CREDIT_CARD &&
                     (BigDecimal(current.account.startingBalance).signum() < 0 ||
                             BigDecimal(current.account.currentBalance).signum() < 0)) {
                     invalidAccountManagement("This account needs a non-negative starting and current balance")

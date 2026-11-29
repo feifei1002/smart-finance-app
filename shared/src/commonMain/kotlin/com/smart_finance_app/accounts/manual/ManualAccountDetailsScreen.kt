@@ -55,7 +55,8 @@ fun ManualAccountDetailsScreen(
     authToken: String,
     api: ManualAccountManagementApi,
     onBack: () -> Unit,
-    onDeleted: () -> Unit
+    onDeleted: () -> Unit,
+    onAccountChanged: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var details by remember { mutableStateOf<ManualAccountDetailsResponse?>(null) }
@@ -106,8 +107,8 @@ fun ManualAccountDetailsScreen(
         }
     }
 
-    suspend fun loadDetails() {
-        if (saving) return
+    suspend fun loadDetails(allowWhileSaving: Boolean = false) {
+        if (saving && !allowWhileSaving) return
         val version = ++readVersion
         loading = true
         loadError = null
@@ -208,12 +209,18 @@ fun ManualAccountDetailsScreen(
                     }
                     when (result) {
                         is ManualAccountManagementResult.Success -> {
-                            details = result.value
+                            val knownVersion = details?.version?.toLongOrNull()
+                            val returnedVersion = result.value.version.toLongOrNull()
+                            if (returnedVersion != null &&
+                                (knownVersion == null || returnedVersion >= knownVersion)) {
+                                details = result.value
+                            }
                             pendingJson = null
                             mode = null
                             notice = if (attempt.action == ManualAccountAction.ADJUST)
                                 StringKey.MANUAL_ACCOUNT_BALANCE_UPDATED else StringKey.MANUAL_ACCOUNT_UPDATED
-                            // A history reload failure must not turn a confirmed save into a failed save.
+                            if (attempt.action == ManualAccountAction.EDIT) onAccountChanged()
+                            loadDetails(allowWhileSaving = true)
                             scope.launch { loadHistory() }
                         }
                         is ManualAccountManagementResult.Failure -> {

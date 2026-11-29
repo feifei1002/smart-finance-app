@@ -75,7 +75,7 @@ internal fun validateManualAccountEdit(
 ): StringKey? = when {
     name.trim().isEmpty() -> StringKey.MANUAL_ACCOUNTS_NAME_REQUIRED
     name.trim().length > 100 -> StringKey.MANUAL_ACCOUNTS_NAME_TOO_LONG
-    type != ManualAccountType.CREDIT_CARD &&
+    type != account.type && type != ManualAccountType.CREDIT_CARD &&
             (negativeDecimal(account.startingBalance) || negativeDecimal(account.currentBalance)) ->
         StringKey.MANUAL_ACCOUNT_TYPE_NEGATIVE
     else -> null
