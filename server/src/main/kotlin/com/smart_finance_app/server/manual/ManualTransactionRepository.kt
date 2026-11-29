@@ -105,24 +105,39 @@ internal suspend fun createManualTransaction(
     }
 }
 
+/**
+ * One page of the user's manual transactions, newest first.
+ * Ordered by transaction date, then creation time, then id, so transactions on the same date
+ * keep a stable order across pages.
+ */
 internal suspend fun getManualTransactionsForUser(
     userId: UUID,
     page: Int,
     pageSize: Int,
-    type: ManualTransactionType?
+    type: ManualTransactionType?,
+    accountId: UUID? = null
 ): ManualTransactionsPageResponse = withContext(Dispatchers.IO) {
     require(page >= 0 && pageSize in 1..100)
-    val typeCondition = when (type) {
-        null -> ""
-        ManualTransactionType.INCOME -> "AND t.amount > 0"
-        ManualTransactionType.EXPENSE -> "AND t.amount < 0"
+    // Every query is scoped to user_id, so only the caller's transactions are ever returned.
+    val conditions = buildString {
+        append("t.user_id = ?")
+        if (type != null) append(" AND t.transaction_type = ?")
+        if (accountId != null) append(" AND t.account_id = ?")
     }
+    fun java.sql.PreparedStatement.bindFilters(): Int {
+        var parameter = 1
+        setObject(parameter++, userId)
+        if (type != null) setString(parameter++, type.databaseValue)
+        if (accountId != null) setObject(parameter++, accountId)
+        return parameter
+    }
+
     withManualAccountConnection { connection ->
         val totalCount = connection.prepareStatement(
-            "SELECT COUNT(*) FROM public.manual_transactions t WHERE t.user_id = ? $typeCondition"
+            "SELECT COUNT(*) FROM public.manual_transactions t WHERE $conditions"
         ).use { statement ->
             statement.queryTimeout = 10
-            statement.setObject(1, userId)
+            statement.bindFilters()
             statement.executeQuery().use { result ->
                 result.next()
                 result.getLong(1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -134,15 +149,15 @@ internal suspend fun getManualTransactionsForUser(
             SELECT $MANUAL_TRANSACTION_COLUMNS
             FROM public.manual_transactions t
             JOIN public.manual_accounts a ON a.user_id = t.user_id AND a.id = t.account_id
-            WHERE t.user_id = ? $typeCondition
+            WHERE $conditions
             ORDER BY t.transaction_timestamp DESC, t.created_at DESC, t.id DESC
             LIMIT ? OFFSET ?
             """.trimIndent()
         ).use { statement ->
             statement.queryTimeout = 10
-            statement.setObject(1, userId)
-            statement.setInt(2, pageSize)
-            statement.setLong(3, page.toLong() * pageSize)
+            var parameter = statement.bindFilters()
+            statement.setInt(parameter++, pageSize)
+            statement.setLong(parameter, page.toLong() * pageSize)
             statement.executeQuery().use { result ->
                 buildList { while (result.next()) add(result.toManualTransactionResponse()) }
             }
@@ -155,6 +170,91 @@ internal suspend fun getManualTransactionsForUser(
             totalCount = totalCount,
             hasMore = (page.toLong() + 1) * pageSize < totalCount
         )
+    }
+}
+
+internal suspend fun updateManualTransaction(
+    userId: UUID,
+    transactionId: UUID,
+    transaction: ValidatedManualTransaction
+): ManualTransactionResponse = withContext(Dispatchers.IO) {
+    withManualAccountConnection { connection ->
+        connection.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
+
+        val exists = connection.prepareStatement(
+            """
+            SELECT 1 FROM public.manual_transactions
+            WHERE user_id = ? AND id = ?
+            FOR UPDATE
+            """.trimIndent()
+        ).use { statement ->
+            statement.queryTimeout = 10
+            statement.setObject(1, userId)
+            statement.setObject(2, transactionId)
+            statement.executeQuery().use { it.next() }
+        }
+        if (!exists) throw ManualTransactionNotFound()
+
+        connection.prepareStatement(
+            """
+            WITH account AS (
+                SELECT id, user_id, name, currency
+                FROM public.manual_accounts
+                WHERE user_id = ? AND id = ?
+            ),
+            updated AS (
+                UPDATE public.manual_transactions t
+                SET account_id = a.id,
+                    amount = ?,
+                    description = ?,
+                    category = ?,
+                    transaction_type = ?,
+                    transaction_timestamp = ?
+                FROM account a
+                WHERE t.user_id = ? AND t.id = ?
+                RETURNING t.id, t.account_id, t.amount, t.description, t.category,
+                          t.transaction_type, t.transaction_timestamp
+            )
+            SELECT $MANUAL_TRANSACTION_COLUMNS
+            FROM updated t
+            JOIN account a ON a.id = t.account_id
+            """.trimIndent()
+        ).use { statement ->
+            statement.queryTimeout = 10
+            var parameter = 1
+            statement.setObject(parameter++, userId)
+            statement.setObject(parameter++, transaction.accountId)
+            statement.setBigDecimal(parameter++, transaction.signedAmount)
+            statement.setString(parameter++, transaction.description)
+            statement.setString(parameter++, transaction.category)
+            statement.setString(parameter++, transaction.type.databaseValue)
+            statement.setTimestamp(
+                parameter++,
+                Timestamp.from(transaction.date.atStartOfDay(ZoneOffset.UTC).toInstant())
+            )
+            statement.setObject(parameter++, userId)
+            statement.setObject(parameter, transactionId)
+            statement.executeQuery().use { result ->
+                if (!result.next()) throw ManualTransactionAccountNotFound()
+                result.toManualTransactionResponse()
+            }
+        }
+    }
+}
+
+internal suspend fun deleteManualTransaction(
+    userId: UUID,
+    transactionId: UUID
+): Boolean = withContext(Dispatchers.IO) {
+    withManualAccountConnection { connection ->
+        connection.prepareStatement(
+            "DELETE FROM public.manual_transactions WHERE user_id = ? AND id = ?"
+        ).use { statement ->
+            statement.queryTimeout = 10
+            statement.setObject(1, userId)
+            statement.setObject(2, transactionId)
+            statement.executeUpdate() > 0
+        }
     }
 }
 

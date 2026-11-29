@@ -53,6 +53,8 @@ internal data class ManualTransactionCreateResult(
 
 internal class ManualTransactionCreateConflict : IllegalStateException()
 internal class ManualTransactionAccountNotFound : IllegalStateException()
+internal class ManualTransactionNotFound : IllegalStateException()
+internal typealias UpdateManualTransactionRequest = CreateManualTransactionRequest
 
 internal data class ValidatedManualTransaction(
     val accountId: UUID,

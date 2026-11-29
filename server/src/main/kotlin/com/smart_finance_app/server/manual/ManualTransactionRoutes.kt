@@ -14,8 +14,10 @@ import io.ktor.server.plugins.ratelimit.rateLimit
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.utils.io.CancellationException
 import java.sql.SQLException
@@ -37,11 +39,13 @@ fun Route.manualTransactionRoutes() {
                     val page: Int
                     val pageSize: Int
                     val type: ManualTransactionType?
+                    val accountId: java.util.UUID?
                     try {
                         val query = call.request.queryParameters
                         page = parseManualTransactionPage(query["page"])
                         pageSize = parseManualTransactionPageSize(query["pageSize"])
                         type = parseManualTransactionTypeFilter(query["type"])
+                        accountId = parseManualTransactionAccountFilter(query["accountId"])
                     } catch (exception: IllegalArgumentException) {
                         return@get call.respond(
                             HttpStatusCode.BadRequest,
@@ -49,7 +53,7 @@ fun Route.manualTransactionRoutes() {
                         )
                     }
                     val result = try {
-                        getManualTransactionsForUser(userId, page, pageSize, type)
+                        getManualTransactionsForUser(userId, page, pageSize, type, accountId)
                     } catch (exception: CancellationException) {
                         throw exception
                     } catch (exception: Exception) {
@@ -133,6 +137,111 @@ fun Route.manualTransactionRoutes() {
                         if (result.created) HttpStatusCode.Created else HttpStatusCode.OK,
                         result.transaction
                     )
+                }
+
+                route("/{id}") {
+                    put {
+                        val userId = call.principal<JWTPrincipal>()?.userIdOrNull()
+                            ?: return@put call.respond(
+                                HttpStatusCode.Unauthorized, ErrorResponse("Invalid token")
+                            )
+                        val transactionId = try {
+                            parseManualTransactionId(call.parameters["id"])
+                        } catch (exception: IllegalArgumentException) {
+                            return@put call.respond(
+                                HttpStatusCode.BadRequest,
+                                ErrorResponse(exception.message ?: "Invalid transaction id")
+                            )
+                        }
+                        val request = try {
+                            call.receive<UpdateManualTransactionRequest>()
+                        } catch (exception: CancellationException) {
+                            throw exception
+                        } catch (_: PayloadTooLargeException) {
+                            return@put call.respond(
+                                HttpStatusCode.PayloadTooLarge,
+                                ErrorResponse("Request body is too large")
+                            )
+                        } catch (_: BadRequestException) {
+                            return@put call.respond(
+                                HttpStatusCode.BadRequest, ErrorResponse("Invalid request body")
+                            )
+                        }
+                        val validated = try {
+                            validateManualTransactionRequest(request)
+                        } catch (exception: ManualTransactionValidationException) {
+                            return@put call.respond(
+                                HttpStatusCode.BadRequest,
+                                ErrorResponse(exception.message ?: "Invalid transaction details")
+                            )
+                        }
+                        val updated = try {
+                            updateManualTransaction(userId, transactionId, validated)
+                        } catch (exception: CancellationException) {
+                            throw exception
+                        } catch (_: ManualTransactionNotFound) {
+                            return@put call.respond(
+                                HttpStatusCode.NotFound, ErrorResponse("TRANSACTION_NOT_FOUND")
+                            )
+                        } catch (_: ManualTransactionAccountNotFound) {
+                            return@put call.respond(
+                                HttpStatusCode.NotFound, ErrorResponse("ACCOUNT_NOT_FOUND")
+                            )
+                        } catch (exception: SQLException) {
+                            call.application.environment.log.error(
+                                "Could not update manual transaction; SQLState={}",
+                                exception.sqlState
+                            )
+                            return@put call.respond(
+                                HttpStatusCode.InternalServerError,
+                                ErrorResponse("Could not update transaction")
+                            )
+                        } catch (exception: Exception) {
+                            call.application.environment.log.error(
+                                "Could not update manual transaction", exception
+                            )
+                            return@put call.respond(
+                                HttpStatusCode.InternalServerError,
+                                ErrorResponse("Could not update transaction")
+                            )
+                        }
+                        call.respond(HttpStatusCode.OK, updated)
+                    }
+
+                    delete {
+                        val userId = call.principal<JWTPrincipal>()?.userIdOrNull()
+                            ?: return@delete call.respond(
+                                HttpStatusCode.Unauthorized, ErrorResponse("Invalid token")
+                            )
+                        val transactionId = try {
+                            parseManualTransactionId(call.parameters["id"])
+                        } catch (exception: IllegalArgumentException) {
+                            return@delete call.respond(
+                                HttpStatusCode.BadRequest,
+                                ErrorResponse(exception.message ?: "Invalid transaction id")
+                            )
+                        }
+                        val deleted = try {
+                            deleteManualTransaction(userId, transactionId)
+                        } catch (exception: CancellationException) {
+                            throw exception
+                        } catch (exception: Exception) {
+                            call.application.environment.log.error(
+                                "Could not delete manual transaction", exception
+                            )
+                            return@delete call.respond(
+                                HttpStatusCode.InternalServerError,
+                                ErrorResponse("Could not delete transaction")
+                            )
+                        }
+                        if (deleted) {
+                            call.respond(HttpStatusCode.NoContent)
+                        } else {
+                            call.respond(
+                                HttpStatusCode.NotFound, ErrorResponse("TRANSACTION_NOT_FOUND")
+                            )
+                        }
+                    }
                 }
             }
         }
