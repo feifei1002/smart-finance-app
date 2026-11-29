@@ -58,13 +58,16 @@ internal suspend fun createManualAccount(
         connection.prepareStatement(
             """
             SELECT a.id, a.name, a.account_type, a.currency, a.starting_balance,
-                   a.create_request_hash,
-                   a.starting_balance + COALESCE((
-                       SELECT SUM(t.amount) FROM public.manual_transactions t
-                       WHERE t.user_id = a.user_id AND t.account_id = a.id
-                   ), 0) AS current_balance
-            FROM public.manual_accounts a
-            WHERE a.user_id = ? AND a.create_request_id = ?
+               a.create_request_hash, a.deleted_at IS NOT NULL AS is_deleted,
+               a.starting_balance + COALESCE((
+                   SELECT SUM(t.amount) FROM public.manual_transactions t
+                   WHERE t.user_id = a.user_id AND t.account_id = a.id
+               ), 0) + COALESCE((
+                   SELECT SUM(j.amount) FROM public.manual_balance_adjustments j
+                   WHERE j.user_id = a.user_id AND j.account_id = a.id
+               ), 0) AS current_balance
+        FROM public.manual_accounts a
+        WHERE a.user_id = ? AND a.create_request_id = ?
             """.trimIndent()
         ).use { statement ->
             statement.queryTimeout = 10
@@ -72,6 +75,7 @@ internal suspend fun createManualAccount(
             statement.setObject(2, requestId)
             statement.executeQuery().use { result ->
                 check(result.next()) { "Could not resolve existing account" }
+                if (result.getBoolean("is_deleted")) throw ManualAccountCreateConflict()
                 if (result.getString("create_request_hash") != requestHash) {
                     throw ManualAccountCreateConflict()
                 }
@@ -94,19 +98,24 @@ internal suspend fun getManualAccountsForUser(
             WITH account_page AS MATERIALIZED (
                 SELECT id, user_id, name, account_type, currency, starting_balance, created_at
                 FROM public.manual_accounts
-                WHERE user_id = ?
-                  $cursorCondition
+                WHERE user_id = ? AND deleted_at IS NULL
+                  ${cursorCondition}
                 ORDER BY created_at DESC, id DESC
                 LIMIT ?
             )
             SELECT a.id, a.name, a.account_type, a.currency, a.starting_balance, a.created_at,
-                   a.starting_balance + COALESCE(b.total, 0) AS current_balance
+                   a.starting_balance + COALESCE(b.total, 0) + COALESCE(j.total, 0) AS current_balance
             FROM account_page a
             LEFT JOIN LATERAL (
                 SELECT SUM(t.amount) AS total
                 FROM public.manual_transactions t
                 WHERE t.user_id = a.user_id AND t.account_id = a.id
             ) b ON true
+            LEFT JOIN LATERAL (
+                SELECT SUM(j.amount) AS total
+                FROM public.manual_balance_adjustments j
+                WHERE j.user_id = a.user_id AND j.account_id = a.id
+            ) j ON true
             ORDER BY a.created_at DESC, a.id DESC
             """.trimIndent()
         ).use { statement ->

@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -254,7 +255,11 @@ fun ManualAccountDetailsScreen(
                 Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     AppPageHeader(
                         title = appStringResource(title), compact = compact,
-                        onBack = if (compact && !saving) ::closeForm else null
+                        onBack = if (
+                            compact &&
+                            action != ManualAccountAction.DELETE &&
+                            !saving
+                        ) ::closeForm else null
                     )
                     actionError?.let { AppErrorMessage(appStringResource(it)) }
                     if (pending != null && !saving) Text(appStringResource(StringKey.MANUAL_ACCOUNT_RETRY_NOTICE))
@@ -274,7 +279,7 @@ fun ManualAccountDetailsScreen(
                             enabled = canEdit, submitted = submitted
                         )
                         ManualAccountAction.DELETE -> {
-                            Text(current.account.name, style = MaterialTheme.typography.titleMedium)
+                            Text(current.account.name, style = MaterialTheme.typography.headlineSmall)
                             Text(appStringResource(StringKey.MANUAL_ACCOUNT_DELETE_CONFIRMATION))
                         }
                     }
@@ -305,7 +310,12 @@ fun ManualAccountDetailsScreen(
                 }
             }
         }
-        if (compact && mode != null && details != null) {
+        if (
+            compact &&
+            mode != null &&
+            mode != ManualAccountAction.DELETE.name &&
+            details != null
+        ) {
             form(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp))
         } else {
             Column(
@@ -341,16 +351,26 @@ fun ManualAccountDetailsScreen(
                     )
                     val actionsEnabled = !saving && !loading && loadError == null && pending == null &&
                             actionError != StringKey.MANUAL_ACCOUNT_CHANGED
-                    OutlinedButton(enabled = actionsEnabled, onClick = { openForm(ManualAccountAction.EDIT) }) {
-                        Text(appStringResource(StringKey.MANUAL_ACCOUNT_EDIT))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            enabled = actionsEnabled,
+                            onClick = { openForm(ManualAccountAction.EDIT) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(appStringResource(StringKey.MANUAL_ACCOUNT_EDIT))
+                        }
+
+                        OutlinedButton(
+                            enabled = actionsEnabled,
+                            onClick = { openForm(ManualAccountAction.ADJUST) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(appStringResource(StringKey.MANUAL_ACCOUNT_ADJUST))
+                        }
                     }
-                    OutlinedButton(enabled = actionsEnabled, onClick = { openForm(ManualAccountAction.ADJUST) }) {
-                        Text(appStringResource(StringKey.MANUAL_ACCOUNT_ADJUST))
-                    }
-                    TextButton(
-                        enabled = actionsEnabled, onClick = { openForm(ManualAccountAction.DELETE) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text(appStringResource(StringKey.MANUAL_ACCOUNT_DELETE)) }
                     HorizontalDivider()
                     Text(appStringResource(StringKey.MANUAL_ACCOUNT_HISTORY), style = MaterialTheme.typography.titleMedium)
                     if (historyLoading) CircularProgressIndicator()
@@ -391,6 +411,12 @@ fun ManualAccountDetailsScreen(
                             scope.launch { loadHistory(append = true) }
                         }) { Text(appStringResource(StringKey.MANUAL_ACCOUNTS_LOAD_MORE)) }
                     }
+
+                    TextButton(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        enabled = actionsEnabled, onClick = { openForm(ManualAccountAction.DELETE) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text(appStringResource(StringKey.MANUAL_ACCOUNT_DELETE)) }
                 }
             }
             if (mode != null && details != null) {
