@@ -3,7 +3,7 @@ package com.smart_finance_app.accounts.manual
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -26,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,8 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -326,13 +324,23 @@ fun ManualAccountDetailsScreen(
             form(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp))
         } else {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (compact) 20.dp else 40.dp, vertical = 24.dp),
+                modifier = Modifier.align(Alignment.TopCenter)
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = if (compact) 20.dp else 40.dp,
+                        end = if (compact) 20.dp else 40.dp,
+                        top = if (compact) 48.dp else 32.dp,
+                        bottom = if (compact) 24.dp else 32.dp
+                    ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 AppPageHeader(
-                    title = details?.account?.name ?: appStringResource(StringKey.MANUAL_ACCOUNT_DETAILS),
-                    compact = compact, onBack = if (saving) null else onBack
+                    title = appStringResource(StringKey.MANUAL_ACCOUNT_DETAILS),
+                    compact = compact,
+                    onBack = if (saving) null else onBack
                 )
                 if (loading) CircularProgressIndicator()
                 loadError?.let { AppErrorMessage(appStringResource(it)) }
@@ -363,61 +371,32 @@ fun ManualAccountDetailsScreen(
                     }) { Text(appStringResource(StringKey.MANUAL_ACCOUNT_RESUME)) }
                 }
                 details?.let { current ->
-                    Text(appStringResource(current.account.type.labelKey) + " | " + current.account.currency)
-                    Text(appStringResource(StringKey.MANUAL_ACCOUNTS_CURRENT_BALANCE))
-                    Text(
-                        formatManualAccountBalance(current.account.currentBalance, current.account.currency),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                    ManualAccountSummaryCard(current.account)
                     val actionsEnabled = !saving && !loading && loadError == null && pending == null &&
                             actionError != StringKey.MANUAL_ACCOUNT_CHANGED
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedButton(
-                            enabled = actionsEnabled,
-                            onClick = { openForm(ManualAccountAction.EDIT) },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        ) {
-                            Text(appStringResource(StringKey.MANUAL_ACCOUNT_EDIT))
-                        }
+                    ManualAccountQuickActions(
+                        enabled = actionsEnabled,
+                        onEdit = { openForm(ManualAccountAction.EDIT) },
+                        onAdjust = { openForm(ManualAccountAction.ADJUST) }
+                    )
 
-                        OutlinedButton(
-                            enabled = actionsEnabled,
-                            onClick = { openForm(ManualAccountAction.ADJUST) },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        ) {
-                            Text(appStringResource(StringKey.MANUAL_ACCOUNT_ADJUST))
-                        }
-                    }
-                    HorizontalDivider()
-                    Text(appStringResource(StringKey.MANUAL_ACCOUNT_HISTORY), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        appStringResource(StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE),
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     if (historyLoading) CircularProgressIndicator()
                     if (historyLoaded && !historyLoading && historyError == null && history.isEmpty()) {
                         Text(appStringResource(StringKey.MANUAL_ACCOUNT_HISTORY_EMPTY))
                     }
-                    history.forEach { adjustment ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    adjustmentDateLabel(adjustment.createdAt), modifier = Modifier.weight(1f),
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                                )
-                                val amountLabel = formatManualAccountBalance(adjustment.amount, current.account.currency)
-                                Text(
-                                    if (adjustment.amount.startsWith("-")) amountLabel else "+$amountLabel",
-                                    modifier = Modifier.weight(1f), maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End
+                    Column(Modifier.fillMaxWidth()) {
+                        history.forEach { adjustment ->
+                            key(adjustment.id) {
+                                ManualAccountAdjustmentRow(
+                                    adjustment = adjustment,
+                                    currency = current.account.currency,
+                                    dateLabel = adjustmentDateLabel(adjustment.createdAt)
                                 )
                             }
-                            Text(
-                                formatManualAccountBalance(adjustment.balanceBefore, current.account.currency) +
-                                        " -> " + formatManualAccountBalance(adjustment.balanceAfter, current.account.currency),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            adjustment.reason?.takeIf { it.isNotBlank() }?.let { Text(it) }
-                            HorizontalDivider()
                         }
                     }
                     historyError?.let {

@@ -545,6 +545,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Could not complete this action. Please try again.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "A previous request is unresolved. Resume it to confirm the result before making another change.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Resume request",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Account",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Adjustments history",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Balance adjustment",
     )
 
     private val es = mapOf(
@@ -1076,6 +1079,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "No se pudo completar esta acción. Inténtalo de nuevo.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Hay una solicitud anterior sin resolver. Reanúdala para confirmar el resultado antes de realizar otro cambio.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Reanudar solicitud",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Cuenta",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historial de ajustes",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Ajuste de saldo",
     )
 
     private val fr = mapOf(
@@ -1607,6 +1613,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Impossible de terminer cette action. Veuillez réessayer.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Une demande précédente reste en suspens. Reprenez-la pour confirmer son résultat avant d’effectuer une autre modification.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Reprendre la demande",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Compte",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historique des ajustements",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Ajustement du solde",
     )
 
     private val nl = mapOf(
@@ -2132,6 +2141,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Deze actie kon niet worden voltooid. Probeer het opnieuw.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Een eerder verzoek is nog niet afgehandeld. Hervat het verzoek om het resultaat te bevestigen voordat je een andere wijziging aanbrengt.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Verzoek hervatten",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Rekening",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Geschiedenis van correcties",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Saldocorrectie",
     )
 
     private val de = mapOf(
@@ -2656,6 +2668,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Diese Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Eine frühere Anfrage ist noch nicht geklärt. Setze sie fort, um das Ergebnis zu bestätigen, bevor du eine weitere Änderung vornimmst.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Anfrage fortsetzen",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Konto",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Korrekturverlauf",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Saldokorrektur",
     )
 
     private val it = mapOf(
@@ -3181,6 +3196,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Impossibile completare questa azione. Riprova.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Una richiesta precedente non è ancora stata risolta. Riprendila per confermarne l’esito prima di apportare un’altra modifica.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Riprendi richiesta",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Conto",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Cronologia delle rettifiche",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Rettifica del saldo",
     )
 
     private val pl = mapOf(
@@ -3706,6 +3724,9 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "Nie udało się wykonać tej czynności. Spróbuj ponownie.",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "Poprzednie żądanie pozostaje nierozstrzygnięte. Wznów je, aby potwierdzić wynik przed wprowadzeniem kolejnej zmiany.",
         StringKey.MANUAL_ACCOUNT_RESUME to "Wznów żądanie",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Konto",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historia korekt",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Korekta salda",
         )
 
     private val zhTW = mapOf(
@@ -4231,5 +4252,8 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_ACTION_ERROR to "無法完成此操作。請再試一次。",
         StringKey.MANUAL_ACCOUNT_RETRY_NOTICE to "先前的請求結果尚未確認。請先繼續處理該請求並確認結果，再進行其他變更。",
         StringKey.MANUAL_ACCOUNT_RESUME to "繼續處理請求",
+        StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "帳戶",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "餘額調整紀錄",
+        StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "餘額調整",
     )
 }
