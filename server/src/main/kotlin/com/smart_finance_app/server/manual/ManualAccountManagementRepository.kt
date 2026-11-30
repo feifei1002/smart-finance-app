@@ -186,10 +186,17 @@ internal suspend fun executeManualAccountCommand(
                 result.getLong("balance_version")
             }
         }
-        if (parseAccountVersion(command.expectedVersion) != version) {
-            throw ManualAccountManagementException(HttpStatusCode.PreconditionFailed, "ACCOUNT_CHANGED")
-        }
         val current = loadManagedAccount(connection, userId, accountId)
+        val nameOnlyEdit =
+            command.operation == "edit" &&
+                    command.type == current.account.type
+
+        if (parseAccountVersion(command.expectedVersion) != version && !nameOnlyEdit) {
+            throw ManualAccountManagementException(
+                HttpStatusCode.PreconditionFailed,
+                "ACCOUNT_CHANGED"
+            )
+        }
         val response = when (command.operation) {
             "edit" -> {
                 val name = command.name?.trim() ?: invalidAccountManagement("Account name is required")

@@ -339,9 +339,22 @@ fun ManualAccountDetailsScreen(
                 if (mode == null) actionError?.let { AppErrorMessage(appStringResource(it)) }
                 notice?.let { Text(appStringResource(it)) }
                 if (loadError != null || actionError == StringKey.MANUAL_ACCOUNT_CHANGED) {
-                    TextButton(enabled = !saving && !loading, onClick = {
-                        scope.launch { loadDetails(); if (loadError == null) actionError = null }
-                    }) { Text(appStringResource(StringKey.MANUAL_ACCOUNT_RELOAD)) }
+                    TextButton(
+                        enabled = !saving && !loading,
+                        onClick = {
+                            scope.launch {
+                                loadDetails()
+                                if (loadError == null && details != null) {
+                                    actionError = null
+                                    if (!historyLoaded) {
+                                        loadHistory()
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        Text(appStringResource(StringKey.MANUAL_ACCOUNT_RELOAD))
+                    }
                 }
                 if (pending != null && (mode == null || details == null)) {
                     Text(appStringResource(StringKey.MANUAL_ACCOUNT_RETRY_NOTICE))
