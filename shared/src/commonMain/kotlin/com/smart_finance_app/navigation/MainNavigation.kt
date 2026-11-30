@@ -49,6 +49,7 @@ import com.smart_finance_app.accounts.AccountSelectionScreen
 import com.smart_finance_app.accounts.SaveSelectedAccountsResult
 import com.smart_finance_app.accounts.SelectableAccountsResult
 import com.smart_finance_app.accounts.SelectableBankAccountResponse
+import com.smart_finance_app.accounts.manual.ManualAccountManagementApi
 import com.smart_finance_app.accounts.manual.ManualAccountsApi
 import com.smart_finance_app.accounts.manual.ManualAccountsScreen
 import com.smart_finance_app.appStringResource
@@ -178,6 +179,12 @@ private fun NavigationContent(
     val transactionsApi = remember(apiBaseUrl, httpClient) { TransactionsApi(apiBaseUrl, httpClient) }
     val subscriptionApi = remember(apiBaseUrl, httpClient) { SubscriptionApi(apiBaseUrl, httpClient) }
     val manualAccountsApi = remember(apiBaseUrl, httpClient) { ManualAccountsApi(apiBaseUrl, httpClient) }
+    val manualAccountManagementApi = remember(apiBaseUrl, httpClient) {
+        ManualAccountManagementApi(
+            apiBaseUrl,
+            httpClient
+        )
+    }
     val manualTransactionsApi = remember(apiBaseUrl, httpClient) { ManualTransactionsApi(apiBaseUrl, httpClient) }
     val profileApi = remember(apiBaseUrl, httpClient) { ProfileApi(apiBaseUrl, httpClient) }
     val supportApi = remember(apiBaseUrl, httpClient) { SupportApi(apiBaseUrl, httpClient) }
@@ -674,7 +681,14 @@ private fun NavigationContent(
                     ManualAccountsScreen(
                         userId = userId,
                         authToken = authToken,
-                        api = manualAccountsApi
+                        api = manualAccountsApi,
+                        managementApi = manualAccountManagementApi,
+                        onAccountChanged = {
+                            transactionsLoadVersion++
+                            loadingTransactionsPage = null
+                            transactionsLoading = false
+                            transactionsLoadedOnce = false
+                        }
                     )
                 }
                 return

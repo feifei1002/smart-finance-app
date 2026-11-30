@@ -41,7 +41,8 @@ internal suspend fun createManualTransaction(
             WITH account AS (
                 SELECT id, user_id, name, currency
                 FROM public.manual_accounts
-                WHERE user_id = ? AND id = ?
+                WHERE user_id = ? AND id = ? AND deleted_at IS NULL
+                FOR UPDATE
             ),
             inserted AS (
                                 INSERT INTO public.manual_transactions (

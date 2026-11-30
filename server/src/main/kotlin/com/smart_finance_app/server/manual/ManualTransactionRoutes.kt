@@ -117,6 +117,12 @@ fun Route.manualTransactionRoutes() {
                             HttpStatusCode.Conflict, ErrorResponse("TRANSACTION_CREATE_REQUEST_CONFLICT")
                         )
                     } catch (exception: SQLException) {
+                        if (exception.sqlState == "P0002") {
+                            return@post call.respond(
+                                HttpStatusCode.NotFound,
+                                ErrorResponse("ACCOUNT_NOT_FOUND")
+                            )
+                        }
                         call.application.environment.log.error(
                             "Could not create manual transaction; SQLState={}", exception.sqlState
                         )

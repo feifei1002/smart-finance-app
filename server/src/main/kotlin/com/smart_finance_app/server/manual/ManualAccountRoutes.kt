@@ -27,6 +27,9 @@ fun Route.manualAccountRoutes() {
             install(RequestBodyLimit) {
                 bodyLimit { 8_192L }
             }
+
+            manualAccountManagementRoutes()
+
             rateLimit(RateLimitName("accounts-read")) {
                 get {
                     val userId = call.principal<JWTPrincipal>()?.userIdOrNull()
