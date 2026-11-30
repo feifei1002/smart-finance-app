@@ -1,6 +1,7 @@
 package com.smart_finance_app.accounts.manual
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,15 +63,46 @@ import kotlin.uuid.Uuid
 fun ManualAccountsScreen(
     userId: String,
     authToken: String,
-    api: ManualAccountsApi
+    api: ManualAccountsApi,
+    managementApi: ManualAccountManagementApi,
+    onAccountChanged: () -> Unit = {}
 ) {
-    key(userId, api) {
-        ManualAccountsContent(authToken, api)
+    key(userId, api, managementApi) {
+        var selectedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+        val stateHolder = rememberSaveableStateHolder()
+        val accountId = selectedAccountId
+        if (accountId == null) {
+            stateHolder.SaveableStateProvider("list") {
+                ManualAccountsContent(
+                    authToken = authToken,
+                    api = api,
+                    onOpenAccount = { selectedAccountId = it }
+                )
+            }
+        } else {
+            stateHolder.SaveableStateProvider("details:$accountId") {
+                ManualAccountDetailsScreen(
+                    accountId = accountId,
+                    authToken = authToken,
+                    api = managementApi,
+                    onBack = { selectedAccountId = null },
+                    onDeleted = {
+                        selectedAccountId = null
+                        stateHolder.removeState("details:$accountId")
+                    },
+                    onAccountChanged = onAccountChanged
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ManualAccountsContent(authToken: String, api: ManualAccountsApi) {
+private fun ManualAccountsContent(
+    authToken: String,
+    api: ManualAccountsApi,
+    onOpenAccount: (String) -> Unit
+) {
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf(emptyList<ManualAccountResponse>()) }
     var loading by remember { mutableStateOf(true) }
@@ -264,7 +297,7 @@ private fun ManualAccountsContent(authToken: String, api: ManualAccountsApi) {
                         contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         items(accounts, key = { it.id }) { account ->
-                            ManualAccountCard(account)
+                            ManualAccountCard(account, onClick = { onOpenAccount(account.id) })
                         }
                     }
                 }
@@ -305,14 +338,17 @@ private fun ManualAccountsContent(authToken: String, api: ManualAccountsApi) {
 }
 
 @Composable
-private fun ManualAccountCard(account: ManualAccountResponse) {
+private fun ManualAccountCard(
+    account: ManualAccountResponse,
+    onClick: () -> Unit
+) {
     val balanceText = formatManualAccountBalance(
         amount = account.currentBalance,
         currency = account.currency
     )
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -344,7 +380,7 @@ private fun ManualAccountCard(account: ManualAccountResponse) {
     }
 }
 
-private fun formatManualAccountBalance(
+internal fun formatManualAccountBalance(
     amount: String,
     currency: String
 ): String {
