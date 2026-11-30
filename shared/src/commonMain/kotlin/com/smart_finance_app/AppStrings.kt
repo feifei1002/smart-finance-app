@@ -521,6 +521,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "The filter was switched to All so you can see it.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Because of its date, it's further down your transactions.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Dismiss",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Edit transaction",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Save changes",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Delete transaction",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Delete this transaction?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "This can't be undone. The account balance will be updated.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Delete",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transaction updated",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transaction deleted",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Could not save your changes. Your transaction hasn't changed. Please try again.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "Could not delete the transaction. It hasn't been removed. Please try again.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "This transaction no longer exists.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "No transactions yet",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Add your first income or expense to start tracking your money.",
     )
 
     private val es = mapOf(
@@ -1028,6 +1041,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "El filtro se cambió a Todas para que puedas verla.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Por su fecha, aparece más abajo en tus transacciones.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Cerrar",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Editar transacción",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Guardar cambios",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Eliminar transacción",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "¿Eliminar esta transacción?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "No se puede deshacer. El saldo de la cuenta se actualizará.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Eliminar",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transacción actualizada",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transacción eliminada",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "No se pudieron guardar los cambios. Tu transacción no ha cambiado. Inténtalo de nuevo.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "No se pudo eliminar la transacción. No se ha eliminado. Inténtalo de nuevo.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Esta transacción ya no existe.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Aún no hay transacciones",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Añade tu primer ingreso o gasto para empezar a controlar tu dinero.",
     )
 
     private val fr = mapOf(
@@ -1535,6 +1561,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "Le filtre est passé à Toutes pour que vous puissiez la voir.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "En raison de sa date, elle se trouve plus bas dans vos transactions.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Fermer",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Modifier la transaction",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Enregistrer les modifications",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Supprimer la transaction",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Supprimer cette transaction ?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "Cette action est irréversible. Le solde du compte sera mis à jour.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Supprimer",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transaction mise à jour",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transaction supprimée",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Impossible d'enregistrer vos modifications. Votre transaction n'a pas changé. Veuillez réessayer.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "Impossible de supprimer la transaction. Elle n'a pas été supprimée. Veuillez réessayer.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Cette transaction n'existe plus.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Aucune transaction pour le moment",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Ajoutez votre premier revenu ou votre première dépense pour commencer à suivre votre argent.",
     )
 
     private val nl = mapOf(
@@ -2036,6 +2075,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "Het filter is op Alle gezet zodat je haar kunt zien.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Door de datum staat ze verderop in je transacties.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Sluiten",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Transactie bewerken",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Wijzigingen opslaan",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Transactie verwijderen",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Deze transactie verwijderen?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "Dit kan niet ongedaan worden gemaakt. Het rekeningsaldo wordt bijgewerkt.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Verwijderen",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transactie bijgewerkt",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transactie verwijderd",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Je wijzigingen konden niet worden opgeslagen. Je transactie is niet gewijzigd. Probeer het opnieuw.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "De transactie kon niet worden verwijderd. Ze is niet verwijderd. Probeer het opnieuw.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Deze transactie bestaat niet meer.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Nog geen transacties",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Voeg je eerste inkomsten of uitgave toe om je geld bij te houden.",
     )
 
     private val de = mapOf(
@@ -2536,6 +2588,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "Der Filter wurde auf Alle gestellt, damit du sie siehst.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Wegen ihres Datums steht sie weiter unten in deinen Transaktionen.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Schließen",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Transaktion bearbeiten",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Änderungen speichern",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Transaktion löschen",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Diese Transaktion löschen?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "Dies kann nicht rückgängig gemacht werden. Der Kontostand wird aktualisiert.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Löschen",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transaktion aktualisiert",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transaktion gelöscht",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Deine Änderungen konnten nicht gespeichert werden. Deine Transaktion ist unverändert. Bitte versuche es erneut.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "Die Transaktion konnte nicht gelöscht werden. Sie wurde nicht entfernt. Bitte versuche es erneut.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Diese Transaktion existiert nicht mehr.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Noch keine Transaktionen",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Füge deine erste Einnahme oder Ausgabe hinzu, um dein Geld im Blick zu behalten.",
     )
 
     private val it = mapOf(
@@ -3037,6 +3102,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "Il filtro è stato impostato su Tutte per mostrartela.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Per via della data, si trova più in basso tra le tue transazioni.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Chiudi",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Modifica transazione",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Salva modifiche",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Elimina transazione",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Eliminare questa transazione?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "L'operazione non può essere annullata. Il saldo del conto verrà aggiornato.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Elimina",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transazione aggiornata",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transazione eliminata",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Impossibile salvare le modifiche. La transazione non è cambiata. Riprova.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "Impossibile eliminare la transazione. Non è stata rimossa. Riprova.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Questa transazione non esiste più.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Ancora nessuna transazione",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Aggiungi la tua prima entrata o spesa per iniziare a monitorare il tuo denaro.",
     )
 
     private val pl = mapOf(
@@ -3538,6 +3616,19 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "Filtr zmieniono na Wszystkie, aby była widoczna.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "Ze względu na datę znajduje się niżej na liście transakcji.",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "Zamknij",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "Edytuj transakcję",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "Zapisz zmiany",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "Usuń transakcję",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "Usunąć tę transakcję?",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "Tej operacji nie można cofnąć. Saldo konta zostanie zaktualizowane.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "Usuń",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "Transakcja zaktualizowana",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "Transakcja usunięta",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "Nie udało się zapisać zmian. Transakcja nie została zmieniona. Spróbuj ponownie.",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "Nie udało się usunąć transakcji. Nie została usunięta. Spróbuj ponownie.",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "Ta transakcja już nie istnieje.",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "Brak transakcji",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "Dodaj pierwszy przychód lub wydatek, aby zacząć śledzić swoje pieniądze.",
         )
 
     private val zhTW = mapOf(
@@ -4039,5 +4130,18 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_SAVED_FILTER_CHANGED to "已將篩選條件切換為「全部」，方便你查看。",
         StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN to "由於日期較早，這筆交易位於清單較下方。",
         StringKey.MANUAL_TRANSACTIONS_SAVED_DISMISS to "關閉",
+        StringKey.MANUAL_TRANSACTIONS_EDIT to "編輯交易",
+        StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES to "儲存變更",
+        StringKey.MANUAL_TRANSACTIONS_DELETE to "刪除交易",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_TITLE to "要刪除這筆交易嗎？",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM_BODY to "此操作無法復原，帳戶餘額將會更新。",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_CONFIRM to "刪除",
+        StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE to "交易已更新",
+        StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE to "交易已刪除",
+        StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR to "無法儲存變更，你的交易未被更改，請再試一次。",
+        StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR to "無法刪除交易，交易尚未被刪除，請再試一次。",
+        StringKey.MANUAL_TRANSACTIONS_NOT_FOUND to "此交易已不存在。",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE to "目前還沒有交易",
+        StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY to "新增你的第一筆收入或支出，開始管理你的資金。",
     )
 }

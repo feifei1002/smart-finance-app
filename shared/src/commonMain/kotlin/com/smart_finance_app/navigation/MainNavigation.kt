@@ -61,9 +61,10 @@ import com.smart_finance_app.dashboard.DashboardResult
 import com.smart_finance_app.dashboard.formatCurrency
 import com.smart_finance_app.settings.SettingsPanel
 import com.smart_finance_app.settings.SupportApi
-import com.smart_finance_app.transactions.manual.AddManualTransactionHost
+import com.smart_finance_app.transactions.manual.ManualTransactionHost
 import com.smart_finance_app.transactions.manual.ManualTransactionsApi
-import com.smart_finance_app.transactions.CreatedTransactionNotice
+import com.smart_finance_app.transactions.TransactionNotice
+import com.smart_finance_app.transactions.TransactionNoticeKind
 import com.smart_finance_app.transactions.ImportedTransactionResponse
 
 @Composable
@@ -201,7 +202,7 @@ private fun NavigationContent(
     var categoryUpdateError by remember { mutableStateOf<String?>(null) }
     var updatingCategoryTransactionId by remember { mutableStateOf<String?>(null) }
     var exchangeRates by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var createdTransactionNotice by remember { mutableStateOf<CreatedTransactionNotice?>(null) }
+    var transactionNotice by remember { mutableStateOf<TransactionNotice?>(null) }
 
     suspend fun loadDashboardTransactions() {
         if (!AppFeatures.bankIntegrationEnabled) {
@@ -387,8 +388,44 @@ private fun NavigationContent(
         scope.launch { loadTransactionsPage(page = 0, append = false, replaceActive = true) }
     }
 
+    /**
+     * After a successful add or edit: switch to "All" if the current filter would hide the
+     * transaction, show the confirmation banner, and reload so the list shows it in date order
+     * with correct paging and totals.
+     */
+    fun showSavedTransaction(saved: ImportedTransactionResponse, kind: TransactionNoticeKind) {
+        val transaction = saved.toTransactionUI()
+        val hiddenByFilter = when (transactionsFilter) {
+            "Income" -> transaction.amount <= 0
+            "Expenses" -> transaction.amount >= 0
+            else -> false
+        }
+        if (hiddenByFilter) {
+            transactionsFilter = "All"
+            transactions = emptyList()
+        }
+        transactionNotice = TransactionNotice(
+            transaction = transaction,
+            filterChanged = hiddenByFilter,
+            kind = kind
+        )
+        reloadTransactionsFromStart()
+    }
+
+    /** After the server confirms a delete: remove it at once, then reload for paging/totals. */
+    fun showDeletedTransaction(deleted: TransactionUI) {
+        transactions = transactions.filterNot { it.id == deleted.id }
+        transactionsTotalCount = (transactionsTotalCount - 1).coerceAtLeast(0)
+        transactionNotice = TransactionNotice(
+            transaction = deleted,
+            filterChanged = false,
+            kind = TransactionNoticeKind.DELETED
+        )
+        reloadTransactionsFromStart()
+    }
+
     LaunchedEffect(navigation) {
-        if (navigation != AppNavigation.Transactions) createdTransactionNotice = null
+        if (navigation != AppNavigation.Transactions) transactionNotice = null
     }
 
     LaunchedEffect(navigation, authToken, transactionsFilter) {
@@ -522,12 +559,22 @@ private fun NavigationContent(
         )
 
         AppNavigation.Transactions -> {
-            val transactionsScreen: @Composable (onAddTransaction: (() -> Unit)?) -> Unit = { onAddTransaction ->
+            val transactionsScreen: @Composable (
+                onAddTransaction: (() -> Unit)?,
+                onEditTransaction: ((TransactionUI) -> Unit)?
+            ) -> Unit = { onAddTransaction, onEditTransaction ->
                 TransactionsScreen(
                     onAddTransaction = onAddTransaction,
+                    onEditTransaction = onEditTransaction,
                     canEditCategory = AppFeatures.bankIntegrationEnabled,
-                    createdTransactionNotice = createdTransactionNotice,
-                    onDismissCreatedTransaction = { createdTransactionNotice = null },
+                    showAddFirstTransactionState = !AppFeatures.bankIntegrationEnabled &&
+                            transactionsLoadedOnce &&
+                            !transactionsLoading &&
+                            transactionsError == null &&
+                            transactionsFilter == "All" &&
+                            transactions.isEmpty(),
+                    transactionNotice = transactionNotice,
+                    onDismissTransactionNotice = { transactionNotice = null },
                     transactions  = transactions,
                     isLoading     = transactionsLoading,
                     isSyncing     = transactionsSyncing,
@@ -544,7 +591,7 @@ private fun NavigationContent(
                     hasMore       = transactionsHasMore,
                     selectedFilter = transactionsFilter,
                     onFilterSelected = { filter ->
-                        createdTransactionNotice = createdTransactionNotice?.copy(filterChanged = false)
+                        transactionNotice = transactionNotice?.copy(filterChanged = false)
                         transactionsFilter = filter
                         transactions = emptyList()
                         reloadTransactionsFromStart()
@@ -595,35 +642,27 @@ private fun NavigationContent(
             }
 
             if (AppFeatures.bankIntegrationEnabled) {
-                transactionsScreen(null)
+                transactionsScreen(null, null)
             } else {
                 manualAccountStateHolder.SaveableStateProvider("manual-transactions:$userId") {
-                    AddManualTransactionHost(
+                    ManualTransactionHost(
                         authToken = authToken,
                         transactionsApi = manualTransactionsApi,
                         accountsApi = manualAccountsApi,
                         onTransactionCreated = { created ->
-                            val transaction = created.toTransactionUI()
-                            val hiddenByFilter = when (transactionsFilter) {
-                                "Income" -> transaction.amount <= 0
-                                "Expenses" -> transaction.amount >= 0
-                                else -> false
-                            }
-                            if (hiddenByFilter) {
-                                transactionsFilter = "All"
-                                transactions = emptyList()
-                            }
-                            createdTransactionNotice = CreatedTransactionNotice(
-                                transaction = transaction,
-                                filterChanged = hiddenByFilter
-                            )
-                            reloadTransactionsFromStart()
+                            showSavedTransaction(created, TransactionNoticeKind.CREATED)
                         },
-                        onViewTransactions = {
+                        onTransactionUpdated = { updated ->
+                            showSavedTransaction(updated, TransactionNoticeKind.UPDATED)
+                        },
+                        onTransactionDeleted = { deleted ->
+                            showDeletedTransaction(deleted)
+                        },
+                        onReloadTransactions = {
                             reloadTransactionsFromStart()
                         }
-                    ) { openAddTransaction ->
-                        transactionsScreen(openAddTransaction)
+                    ) { openAddTransaction, openEditTransaction ->
+                        transactionsScreen(openAddTransaction, openEditTransaction)
                     }
                 }
             }
