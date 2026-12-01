@@ -198,10 +198,10 @@ internal suspend fun updateManualTransaction(
 
         connection.prepareStatement(
             """
-            WITH account AS (
+                        WITH account AS (
                 SELECT id, user_id, name, currency
                 FROM public.manual_accounts
-                WHERE user_id = ? AND id = ?
+                WHERE user_id = ? AND id = ? AND deleted_at IS NULL
             ),
             updated AS (
                 UPDATE public.manual_transactions t

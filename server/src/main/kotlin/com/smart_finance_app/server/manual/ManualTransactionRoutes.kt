@@ -194,6 +194,12 @@ fun Route.manualTransactionRoutes() {
                                 HttpStatusCode.NotFound, ErrorResponse("ACCOUNT_NOT_FOUND")
                             )
                         } catch (exception: SQLException) {
+                            if (exception.sqlState == "P0002") {
+                                return@put call.respond(
+                                    HttpStatusCode.NotFound,
+                                    ErrorResponse("ACCOUNT_NOT_FOUND")
+                                )
+                            }
                             call.application.environment.log.error(
                                 "Could not update manual transaction; SQLState={}",
                                 exception.sqlState
