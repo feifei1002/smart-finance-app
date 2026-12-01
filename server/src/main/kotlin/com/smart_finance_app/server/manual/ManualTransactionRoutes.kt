@@ -116,6 +116,10 @@ fun Route.manualTransactionRoutes() {
                         return@post call.respond(
                             HttpStatusCode.Conflict, ErrorResponse("TRANSACTION_CREATE_REQUEST_CONFLICT")
                         )
+                    } catch (_: ManualTransactionCreateDeleted) {
+                        return@post call.respond(
+                            HttpStatusCode.Gone, ErrorResponse("TRANSACTION_CREATE_REQUEST_DELETED")
+                        )
                     } catch (exception: SQLException) {
                         if (exception.sqlState == "P0002") {
                             return@post call.respond(
@@ -189,6 +193,11 @@ fun Route.manualTransactionRoutes() {
                             return@put call.respond(
                                 HttpStatusCode.NotFound, ErrorResponse("TRANSACTION_NOT_FOUND")
                             )
+                        } catch (_: ManualTransactionAccountDeleted) {
+                            return@put call.respond(
+                                HttpStatusCode.Conflict,
+                                ErrorResponse("TRANSACTION_ACCOUNT_DELETED")
+                            )
                         } catch (_: ManualTransactionAccountNotFound) {
                             return@put call.respond(
                                 HttpStatusCode.NotFound, ErrorResponse("ACCOUNT_NOT_FOUND")
@@ -246,11 +255,15 @@ fun Route.manualTransactionRoutes() {
                                 ErrorResponse("Could not delete transaction")
                             )
                         }
-                        if (deleted) {
-                            call.respond(HttpStatusCode.NoContent)
-                        } else {
-                            call.respond(
+                        when (deleted) {
+                            ManualTransactionDeleteOutcome.DELETED ->
+                                call.respond(HttpStatusCode.NoContent)
+                            ManualTransactionDeleteOutcome.NOT_FOUND -> call.respond(
                                 HttpStatusCode.NotFound, ErrorResponse("TRANSACTION_NOT_FOUND")
+                            )
+                            ManualTransactionDeleteOutcome.ACCOUNT_DELETED -> call.respond(
+                                HttpStatusCode.Conflict,
+                                ErrorResponse("TRANSACTION_ACCOUNT_DELETED")
                             )
                         }
                     }

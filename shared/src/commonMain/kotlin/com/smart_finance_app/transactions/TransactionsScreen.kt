@@ -80,9 +80,9 @@ data class TransactionUI(
     val currency: String,
     val merchantLogoUrl: String? = null,
     val accountId: String? = null,
-    val transactionStatus: String = "settled"
+    val transactionStatus: String = "settled",
+    val accountDeleted: Boolean = false
 )
-
 enum class TransactionNoticeKind { CREATED, UPDATED, DELETED }
 data class TransactionNotice(
     val transaction: TransactionUI,
@@ -481,7 +481,7 @@ private fun MobileTransactionRow(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "${localiseCategory(transaction.category)} • ${transaction.accountName}",
+                text = "${localiseCategory(transaction.category)} • ${accountLabel(transaction)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -788,7 +788,7 @@ private fun TransactionTableRow(
         TableCell(transaction.dateLabel, 1f)
         MerchantTableCell(transaction, 1.5f)
         TableCell(localiseCategory(transaction.category), 1.2f)
-        TableCell(transaction.accountName, 1.5f)
+        TableCell(accountLabel(transaction), 1.5f)
 
         TableCell(
             text = formatAmount(transaction.amount, transaction.currency),
@@ -1167,3 +1167,13 @@ private fun AddFirstTransactionState() {
         )
     }
 }
+
+
+@Composable
+internal fun accountLabel(transaction: TransactionUI): String =
+    if (transaction.accountDeleted) {
+        transaction.accountName + " (" +
+                appStringResource(StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED) + ")"
+    } else {
+        transaction.accountName
+    }

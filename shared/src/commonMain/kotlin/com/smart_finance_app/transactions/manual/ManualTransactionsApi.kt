@@ -26,6 +26,7 @@ sealed interface CreateManualTransactionResult {
     data class Success(val transaction: ImportedTransactionResponse) : CreateManualTransactionResult
     data class Failure(val message: StringKey) : CreateManualTransactionResult
     data object Conflict : CreateManualTransactionResult
+    data object AlreadyDeleted : CreateManualTransactionResult
 }
 
 sealed interface UpdateManualTransactionResult {
@@ -108,15 +109,16 @@ class ManualTransactionsApi(baseUrl: String, private val client: HttpClient) {
                 HttpStatusCode.Created, HttpStatusCode.OK ->
                     CreateManualTransactionResult.Success(response.body())
                 HttpStatusCode.Conflict -> CreateManualTransactionResult.Conflict
+                HttpStatusCode.Gone -> CreateManualTransactionResult.AlreadyDeleted
                 else -> CreateManualTransactionResult.Failure(createFailureKey(response.status))
             }
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: ResponseException) {
-            if (exception.response.status == HttpStatusCode.Conflict) {
-                CreateManualTransactionResult.Conflict
-            } else {
-                CreateManualTransactionResult.Failure(createFailureKey(exception.response.status))
+            when (exception.response.status) {
+                HttpStatusCode.Conflict -> CreateManualTransactionResult.Conflict
+                HttpStatusCode.Gone -> CreateManualTransactionResult.AlreadyDeleted
+                else -> CreateManualTransactionResult.Failure(createFailureKey(exception.response.status))
             }
         } catch (_: Exception) {
             CreateManualTransactionResult.Failure(StringKey.MANUAL_TRANSACTIONS_CREATE_ERROR)
@@ -180,6 +182,8 @@ class ManualTransactionsApi(baseUrl: String, private val client: HttpClient) {
                     DeleteManualTransactionResult.Success
                 HttpStatusCode.Unauthorized ->
                     DeleteManualTransactionResult.Failure(StringKey.COMMON_SESSION_EXPIRED)
+                HttpStatusCode.Conflict ->
+                    DeleteManualTransactionResult.Failure(StringKey.MANUAL_TRANSACTIONS_READ_ONLY)
                 else -> DeleteManualTransactionResult.Failure(StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR)
             }
         } catch (exception: CancellationException) {
@@ -189,6 +193,8 @@ class ManualTransactionsApi(baseUrl: String, private val client: HttpClient) {
                 HttpStatusCode.NotFound -> DeleteManualTransactionResult.Success
                 HttpStatusCode.Unauthorized ->
                     DeleteManualTransactionResult.Failure(StringKey.COMMON_SESSION_EXPIRED)
+                HttpStatusCode.Conflict ->
+                    DeleteManualTransactionResult.Failure(StringKey.MANUAL_TRANSACTIONS_READ_ONLY)
                 else -> DeleteManualTransactionResult.Failure(StringKey.MANUAL_TRANSACTIONS_DELETE_ERROR)
             }
         } catch (_: Exception) {
@@ -206,6 +212,7 @@ class ManualTransactionsApi(baseUrl: String, private val client: HttpClient) {
 
     private fun updateFailureKey(status: HttpStatusCode): StringKey = when (status) {
         HttpStatusCode.Unauthorized -> StringKey.COMMON_SESSION_EXPIRED
+        HttpStatusCode.Conflict -> StringKey.MANUAL_TRANSACTIONS_READ_ONLY
         HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity ->
             StringKey.MANUAL_TRANSACTIONS_VALIDATION_ERROR
         else -> StringKey.MANUAL_TRANSACTIONS_UPDATE_ERROR

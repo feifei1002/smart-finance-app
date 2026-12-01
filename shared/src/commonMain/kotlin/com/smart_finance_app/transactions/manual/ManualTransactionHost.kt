@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.uuid.Uuid
 
-private enum class FormMode { ADD, EDIT }
+private enum class FormMode { ADD, EDIT, VIEW }
 
 private val DraftSaver = listSaver<ManualTransactionDraft, String>(
     save = { listOf(it.type.name, it.amount, it.description, it.category, it.date, it.accountId) },
@@ -62,11 +62,12 @@ private val TransactionSaver = listSaver<TransactionUI?, String>(
             transaction.id, transaction.dateLabel, transaction.merchantName,
             transaction.category, transaction.accountName, transaction.amount.toString(),
             transaction.currency, transaction.merchantLogoUrl.orEmpty(),
-            transaction.accountId.orEmpty(), transaction.transactionStatus
+            transaction.accountId.orEmpty(), transaction.transactionStatus,
+            transaction.accountDeleted.toString()
         )
     },
     restore = { values ->
-        if (values.size < 10) null else TransactionUI(
+        if (values.size < 11) null else TransactionUI(
             id = values[0],
             dateLabel = values[1],
             merchantName = values[2],
@@ -76,27 +77,12 @@ private val TransactionSaver = listSaver<TransactionUI?, String>(
             currency = values[6],
             merchantLogoUrl = values[7].ifEmpty { null },
             accountId = values[8].ifEmpty { null },
-            transactionStatus = values[9]
+            transactionStatus = values[9],
+            accountDeleted = values[10].toBoolean()
         )
     }
 )
 
-/**
- * Owns the add / edit / delete flows for manual transactions and wraps the Transactions screen.
- *
- * Mirrors the Add Account flow: a popup [Dialog] on wide layouts, a full-screen form on compact
- * layouts. [content] receives callbacks that open the form to add or to edit a transaction.
- *
- * Add (POST, Idempotency-Key):
- * - Uncertain failure (network/server error): the request and its key are kept and the form
- *   stays locked, so Retry resends the exact same request and can't create a duplicate.
- * - Definite rejection (validation, account not found): unlock with a fresh key.
- * - Conflict (key already used with different details): this request was never saved. The user
- *   can check their transactions, then explicitly discard it to edit and save with a fresh key.
- *
- * Edit (PUT) and delete (DELETE) are naturally safe to retry, so the form stays editable after
- * a failure. The list is only changed after the server confirms success.
- */
 @Composable
 fun ManualTransactionHost(
     authToken: String,
@@ -132,6 +118,7 @@ fun ManualTransactionHost(
         mutableStateOf(ManualTransactionDraft())
     }
     var editSubmitted by rememberSaveable { mutableStateOf(false) }
+    var editOutcomeUncertain by rememberSaveable { mutableStateOf(false) }
     var editingOriginal by rememberSaveable(stateSaver = TransactionSaver) {
         mutableStateOf<TransactionUI?>(null)
     }
@@ -200,9 +187,10 @@ fun ManualTransactionHost(
         editingOriginal = transaction
         editDraft = transaction.toEditDraft()
         editSubmitted = false
+        editOutcomeUncertain = false
         showDeleteConfirm = false
         saveError = null
-        formModeName = FormMode.EDIT.name
+        formModeName = if (transaction.accountDeleted) FormMode.VIEW.name else FormMode.EDIT.name
         showForm = true
     }
 
@@ -210,7 +198,12 @@ fun ManualTransactionHost(
         if (busy) return
         showForm = false
         showDeleteConfirm = false
+        if (formMode == FormMode.VIEW) {
+            editingOriginal = null
+        }
         if (formMode == FormMode.EDIT) {
+            if (editOutcomeUncertain) onReloadTransactions()
+            editOutcomeUncertain = false
             editingOriginal = null
             saveError = null
         }
@@ -256,6 +249,12 @@ fun ManualTransactionHost(
                         requestConflict = true
                         saveError = StringKey.MANUAL_TRANSACTIONS_CREATE_CONFLICT
                     }
+                    CreateManualTransactionResult.AlreadyDeleted -> {
+                        pendingRequestJson = null
+                        requestConflict = false
+                        createRequestId = Uuid.random().toString()
+                        saveError = StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED
+                    }
                     is CreateManualTransactionResult.Failure -> {
                         saveError = result.message
                         if (result.message == StringKey.MANUAL_TRANSACTIONS_VALIDATION_ERROR ||
@@ -285,36 +284,43 @@ fun ManualTransactionHost(
         val original = editingOriginal ?: return
         editSubmitted = true
         val request = editDraft.toCreateRequestOrNull(accountIds) ?: return
-        // Nothing changed: close without a request.
-        if (original.toEditDraft().toCreateRequestOrNull(accountIds) == request) {
+        if (!editOutcomeUncertain &&
+            original.toEditDraft().toCreateRequestOrNull(accountIds) == request
+        ) {
             closeForm()
             return
         }
         saving = true
         saveError = null
+        editOutcomeUncertain = true
         scope.launch {
             try {
                 when (val result =
                     transactionsApi.updateTransaction(authToken, original.id, request)
                 ) {
                     is UpdateManualTransactionResult.Success -> {
+                        editOutcomeUncertain = false
                         showForm = false
                         editingOriginal = null
                         onTransactionUpdated(result.transaction)
                     }
                     UpdateManualTransactionResult.TransactionNotFound -> {
-                        // Deleted elsewhere: say so and refresh the list so it disappears.
+                        editOutcomeUncertain = false
                         saveError = StringKey.MANUAL_TRANSACTIONS_NOT_FOUND
                         onReloadTransactions()
                     }
                     UpdateManualTransactionResult.AccountNotFound -> {
+                        editOutcomeUncertain = false
                         saveError = StringKey.MANUAL_TRANSACTIONS_ACCOUNT_NOT_FOUND
                         editDraft = editDraft.copy(accountId = "")
                         loadAccounts()
                     }
                     is UpdateManualTransactionResult.Failure -> {
-                        // Nothing changed on the server's side as far as the UI shows: the list
-                        // and balances stay as they were, and the user can retry.
+                        if (result.message == StringKey.MANUAL_TRANSACTIONS_VALIDATION_ERROR ||
+                            result.message == StringKey.COMMON_SESSION_EXPIRED
+                        ) {
+                            editOutcomeUncertain = false
+                        }
                         saveError = result.message
                     }
                 }
@@ -327,7 +333,7 @@ fun ManualTransactionHost(
     // ---- Delete ----
 
     fun requestDelete() {
-        if (!busy && editingOriginal != null) showDeleteConfirm = true
+        if (!busy && formMode == FormMode.EDIT && editingOriginal != null) showDeleteConfirm = true
     }
 
     fun confirmDelete() {
@@ -360,7 +366,7 @@ fun ManualTransactionHost(
 
     // An edit form restored without its transaction can't be saved; close it.
     LaunchedEffect(showForm, formModeName, editingOriginal) {
-        if (showForm && formMode == FormMode.EDIT && editingOriginal == null) showForm = false
+        if (showForm && formMode != FormMode.ADD && editingOriginal == null) showForm = false
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -415,6 +421,15 @@ fun ManualTransactionHost(
                     onDelete = ::requestDelete,
                     isDeleting = deleting
                 )
+
+                FormMode.VIEW -> editingOriginal?.let { transaction ->
+                    ReadOnlyTransactionDetails(
+                        transaction = transaction,
+                        compact = compact,
+                        onClose = ::closeForm,
+                        modifier = modifier
+                    )
+                }
             }
         }
 

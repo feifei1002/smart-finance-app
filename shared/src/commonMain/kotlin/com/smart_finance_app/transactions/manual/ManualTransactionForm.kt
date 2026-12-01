@@ -54,6 +54,7 @@ import com.smart_finance_app.appStringResource
 import com.smart_finance_app.currency.getCurrencySymbol
 import com.smart_finance_app.localiseCategory
 import com.smart_finance_app.transactions.TransactionUI
+import com.smart_finance_app.transactions.accountLabel
 import com.smart_finance_app.transactions.formatAmount
 import org.jetbrains.compose.resources.painterResource
 import smart_finance_app.shared.generated.resources.Res
@@ -416,9 +417,35 @@ private fun TransactionSummaryCard(transaction: TransactionUI) {
         )
         Text(
             text = "${transaction.dateLabel} • ${localiseCategory(transaction.category)}" +
-                    " • ${transaction.accountName}",
+                    " • ${accountLabel(transaction)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+fun ReadOnlyTransactionDetails(
+    transaction: TransactionUI,
+    compact: Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppPageHeader(
+            title = appStringResource(StringKey.MANUAL_TRANSACTIONS_DETAILS),
+            compact = compact,
+            onBack = if (compact) onClose else null
+        )
+        TransactionSummaryCard(transaction)
+        Text(
+            text = appStringResource(StringKey.MANUAL_TRANSACTIONS_READ_ONLY),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text(appStringResource(StringKey.MANUAL_TRANSACTIONS_CLOSE)) }
     }
 }

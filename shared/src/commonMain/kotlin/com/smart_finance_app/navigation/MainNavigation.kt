@@ -1126,5 +1126,6 @@ private fun ImportedTransactionResponse.toTransactionUI() = TransactionUI(
     currency = currency,
     merchantLogoUrl = merchantLogoUrl,
     accountId = accountId,
-    transactionStatus = transactionStatus
+    transactionStatus = transactionStatus,
+    accountDeleted = accountDeleted
 )

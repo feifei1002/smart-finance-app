@@ -561,6 +561,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Account",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Adjustments history",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Balance adjustment",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "This transaction was already saved and has since been deleted, so it wasn't added again. Save again to add it as a new transaction.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Deleted",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transaction details",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "This transaction belongs to a deleted account, so it can't be edited or deleted. It's kept so your history stays complete.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Close",
     )
 
     private val es = mapOf(
@@ -1108,6 +1113,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Cuenta",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historial de ajustes",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Ajuste de saldo",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Esta transacción ya se había guardado y después se eliminó, por lo que no se ha vuelto a añadir. Guarda de nuevo para añadirla como una transacción nueva.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Eliminada",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Detalles de la transacción",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Esta transacción pertenece a una cuenta eliminada, por lo que no se puede editar ni eliminar. Se conserva para que tu historial esté completo.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Cerrar",
     )
 
     private val fr = mapOf(
@@ -1655,6 +1665,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Compte",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historique des ajustements",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Ajustement du solde",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Cette transaction avait déjà été enregistrée puis supprimée, elle n'a donc pas été ajoutée à nouveau. Enregistrez à nouveau pour l'ajouter comme nouvelle transaction.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Supprimé",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Détails de la transaction",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Cette transaction appartient à un compte supprimé : elle ne peut être ni modifiée ni supprimée. Elle est conservée pour que votre historique reste complet.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Fermer",
     )
 
     private val nl = mapOf(
@@ -2196,6 +2211,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Rekening",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Geschiedenis van correcties",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Saldocorrectie",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Deze transactie was al opgeslagen en is daarna verwijderd, dus ze is niet opnieuw toegevoegd. Sla opnieuw op om haar als nieuwe transactie toe te voegen.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Verwijderd",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transactiedetails",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Deze transactie hoort bij een verwijderde rekening en kan daarom niet worden bewerkt of verwijderd. Ze blijft bewaard zodat je geschiedenis compleet is.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Sluiten",
     )
 
     private val de = mapOf(
@@ -2736,6 +2756,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Konto",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Korrekturverlauf",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Saldokorrektur",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Diese Transaktion wurde bereits gespeichert und danach gelöscht, daher wurde sie nicht erneut hinzugefügt. Speichere erneut, um sie als neue Transaktion hinzuzufügen.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Gelöscht",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transaktionsdetails",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Diese Transaktion gehört zu einem gelöschten Konto und kann daher weder bearbeitet noch gelöscht werden. Sie bleibt erhalten, damit dein Verlauf vollständig ist.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Schließen",
     )
 
     private val it = mapOf(
@@ -3277,6 +3302,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Conto",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Cronologia delle rettifiche",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Rettifica del saldo",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Questa transazione era già stata salvata e poi eliminata, quindi non è stata aggiunta di nuovo. Salva di nuovo per aggiungerla come nuova transazione.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Eliminato",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Dettagli transazione",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Questa transazione appartiene a un conto eliminato, quindi non può essere modificata né eliminata. Viene conservata per mantenere completa la tua cronologia.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Chiudi",
     )
 
     private val pl = mapOf(
@@ -3818,6 +3848,11 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "Konto",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "Historia korekt",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "Korekta salda",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "Ta transakcja została już zapisana, a następnie usunięta, więc nie dodano jej ponownie. Zapisz ponownie, aby dodać ją jako nową transakcję.",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "Usunięte",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "Szczegóły transakcji",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Ta transakcja należy do usuniętego konta, więc nie można jej edytować ani usunąć. Jest zachowana, aby historia była kompletna.",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "Zamknij",
         )
 
     private val zhTW = mapOf(
@@ -4359,5 +4394,10 @@ object AppStrings {
         StringKey.MANUAL_ACCOUNT_OVERVIEW_TITLE to "帳戶",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENTS_TITLE to "餘額調整紀錄",
         StringKey.MANUAL_ACCOUNT_ADJUSTMENT_LABEL to "餘額調整",
+        StringKey.MANUAL_TRANSACTIONS_CREATE_DELETED to "這筆交易先前已儲存，之後已被刪除，因此不會再次新增。若要新增為新的交易，請再儲存一次。",
+        StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED to "已刪除",
+        StringKey.MANUAL_TRANSACTIONS_DETAILS to "交易詳情",
+        StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "這筆交易屬於已刪除的帳戶，因此無法編輯或刪除。保留此紀錄是為了讓你的歷史資料完整。",
+        StringKey.MANUAL_TRANSACTIONS_CLOSE to "關閉",
     )
 }
