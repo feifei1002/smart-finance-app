@@ -16,7 +16,6 @@ private const val MANUAL_TRANSACTION_COLUMNS = """
     to_char(t.transaction_timestamp AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS transaction_date,
     t.transaction_type, a.name AS account_name, a.currency,
     a.deleted_at IS NOT NULL AS account_deleted
-""${'"'}
 """
 
 internal suspend fun createManualTransaction(
