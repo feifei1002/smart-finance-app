@@ -127,3 +127,23 @@ internal fun isoDateToPickerMillis(text: String): Long? =
 
 internal fun pickerMillisToIsoDate(millis: Long): String =
     Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date.toString()
+
+
+/** Prefills the edit form from a transaction shown in the list. */
+fun com.smart_finance_app.transactions.TransactionUI.toEditDraft(): ManualTransactionDraft {
+    val type = if (amount < 0) ManualTransactionType.EXPENSE else ManualTransactionType.INCOME
+    return ManualTransactionDraft(
+        type = type,
+        amount = formatPlainAmount(amount),
+        description = merchantName,
+        category = category.takeIf { it in type.categories } ?: "",
+        date = dateLabel,
+        accountId = accountId.orEmpty()
+    )
+}
+
+/** 12.5 or -12.5 -> "12.50": the unsigned amount as the form expects it. */
+internal fun formatPlainAmount(amount: Double): String {
+    val cents = kotlin.math.round(kotlin.math.abs(amount) * 100).toLong()
+    return "${cents / 100}." + (cents % 100).toString().padStart(2, '0')
+}

@@ -96,3 +96,28 @@ internal fun parseManualTransactionTypeFilter(raw: String?): ManualTransactionTy
         "expense", "expenses" -> ManualTransactionType.EXPENSE
         else -> throw IllegalArgumentException("type must be income or expenses")
     }
+
+
+internal fun parseManualTransactionId(raw: String?): UUID {
+    val text = raw?.trim().orEmpty()
+    val id = try {
+        UUID.fromString(text)
+    } catch (_: IllegalArgumentException) {
+        throw IllegalArgumentException("Invalid transaction id")
+    }
+    require(id.toString().equals(text, ignoreCase = true)) { "Invalid transaction id" }
+    return id
+}
+
+internal fun parseManualTransactionAccountFilter(raw: String?): UUID? {
+    if (raw.isNullOrBlank()) return null
+    val id = try {
+        UUID.fromString(raw.trim())
+    } catch (_: IllegalArgumentException) {
+        throw IllegalArgumentException("accountId must be a valid account id")
+    }
+    require(id.toString().equals(raw.trim(), ignoreCase = true)) {
+        "accountId must be a valid account id"
+    }
+    return id
+}

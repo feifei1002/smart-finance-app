@@ -1,5 +1,6 @@
 package com.smart_finance_app.transactions.manual
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,9 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -38,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.smart_finance_app.AppErrorMessage
@@ -47,6 +53,9 @@ import com.smart_finance_app.accounts.manual.ManualAccountResponse
 import com.smart_finance_app.appStringResource
 import com.smart_finance_app.currency.getCurrencySymbol
 import com.smart_finance_app.localiseCategory
+import com.smart_finance_app.transactions.TransactionUI
+import com.smart_finance_app.transactions.accountLabel
+import com.smart_finance_app.transactions.formatAmount
 import org.jetbrains.compose.resources.painterResource
 import smart_finance_app.shared.generated.resources.Res
 import smart_finance_app.shared.generated.resources.calendar_month
@@ -70,11 +79,18 @@ fun ManualTransactionForm(
     retryPending: Boolean = false,
     requestConflict: Boolean = false,
     onViewTransactions: () -> Unit = {},
-    onDiscardPending: () -> Unit = {}
+    onDiscardPending: () -> Unit = {},
+    /** Edit mode: changes the title and Save label, and shows [summary] and Delete. */
+    isEditing: Boolean = false,
+    /** The saved version of the transaction being edited, shown above the form. */
+    summary: TransactionUI? = null,
+    onDelete: (() -> Unit)? = null,
+    isDeleting: Boolean = false
 ) {
     val accountIds = accounts.map { it.id }.toSet()
     val validation = validateManualTransaction(draft, accountIds)
-    val canEdit = !isSaving && !retryPending
+    val busy = isSaving || isDeleting
+    val canEdit = !busy && !retryPending
     val selectedAccount = accounts.firstOrNull { it.id == draft.accountId }
     val noAccounts = !accountsLoading && accountsError == null && accounts.isEmpty()
 
@@ -86,10 +102,14 @@ fun ManualTransactionForm(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AppPageHeader(
-            title = appStringResource(StringKey.MANUAL_TRANSACTIONS_ADD),
+            title = appStringResource(
+                if (isEditing) StringKey.MANUAL_TRANSACTIONS_EDIT
+                else StringKey.MANUAL_TRANSACTIONS_ADD
+            ),
             compact = compact,
-            onBack = if (compact && !isSaving) onCancel else null
+            onBack = if (compact && !busy) onCancel else null
         )
+        summary?.let { TransactionSummaryCard(it) }
         serverError?.let { AppErrorMessage(appStringResource(it)) }
 
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -277,18 +297,18 @@ fun ManualTransactionForm(
             if (requestConflict) {
                 Button(
                     onClick = onViewTransactions,
-                    enabled = !isSaving,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) { Text(appStringResource(StringKey.MANUAL_TRANSACTIONS_VIEW_TRANSACTIONS)) }
                 OutlinedButton(
                     onClick = onDiscardPending,
-                    enabled = !isSaving,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) { Text(appStringResource(StringKey.MANUAL_TRANSACTIONS_DISCARD_REQUEST)) }
             } else {
                 Button(
                     onClick = onSave,
-                    enabled = !isSaving && !noAccounts,
+                    enabled = !busy && !noAccounts,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     if (isSaving) {
@@ -300,16 +320,39 @@ fun ManualTransactionForm(
                     } else {
                         Text(
                             appStringResource(
-                                if (retryPending) StringKey.COMMON_RETRY
-                                else StringKey.MANUAL_TRANSACTIONS_SAVE
+                                when {
+                                    retryPending -> StringKey.COMMON_RETRY
+                                    isEditing -> StringKey.MANUAL_TRANSACTIONS_SAVE_CHANGES
+                                    else -> StringKey.MANUAL_TRANSACTIONS_SAVE
+                                }
                             )
                         )
                     }
                 }
             }
+            if (onDelete != null) {
+                OutlinedButton(
+                    onClick = onDelete,
+                    enabled = !busy,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.error,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(appStringResource(StringKey.MANUAL_TRANSACTIONS_DELETE))
+                    }
+                }
+            }
             OutlinedButton(
                 onClick = onCancel,
-                enabled = !isSaving,
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) { Text(appStringResource(StringKey.COMMON_CANCEL)) }
         }
@@ -342,5 +385,67 @@ fun ManualTransactionForm(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+}
+
+/** Highlighted card showing the saved transaction, matching the staging edit dialog. */
+@Composable
+private fun TransactionSummaryCard(transaction: TransactionUI) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = transaction.merchantName,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = formatAmount(transaction.amount, transaction.currency),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (transaction.amount >= 0) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+        Text(
+            text = "${transaction.dateLabel} • ${localiseCategory(transaction.category)}" +
+                    " • ${accountLabel(transaction)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+fun ReadOnlyTransactionDetails(
+    transaction: TransactionUI,
+    compact: Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppPageHeader(
+            title = appStringResource(StringKey.MANUAL_TRANSACTIONS_DETAILS),
+            compact = compact,
+            onBack = if (compact) onClose else null
+        )
+        TransactionSummaryCard(transaction)
+        Text(
+            text = appStringResource(StringKey.MANUAL_TRANSACTIONS_READ_ONLY),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text(appStringResource(StringKey.MANUAL_TRANSACTIONS_CLOSE)) }
     }
 }

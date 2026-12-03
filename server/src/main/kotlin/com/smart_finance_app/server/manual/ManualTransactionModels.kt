@@ -33,6 +33,7 @@ internal data class ManualTransactionResponse(
     val amount: Double,
     val type: ManualTransactionType,
     val currency: String,
+    val accountDeleted: Boolean = false,
     val merchantLogoUrl: String? = null,
     val transactionStatus: String = "settled"
 )
@@ -52,7 +53,13 @@ internal data class ManualTransactionCreateResult(
 )
 
 internal class ManualTransactionCreateConflict : IllegalStateException()
+internal class ManualTransactionCreateDeleted : IllegalStateException()
 internal class ManualTransactionAccountNotFound : IllegalStateException()
+internal class ManualTransactionNotFound : IllegalStateException()
+internal class ManualTransactionAccountDeleted : IllegalStateException()
+
+internal enum class ManualTransactionDeleteOutcome { DELETED, NOT_FOUND, ACCOUNT_DELETED }
+internal typealias UpdateManualTransactionRequest = CreateManualTransactionRequest
 
 internal data class ValidatedManualTransaction(
     val accountId: UUID,

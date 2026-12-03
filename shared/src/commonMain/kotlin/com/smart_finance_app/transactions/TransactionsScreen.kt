@@ -80,12 +80,14 @@ data class TransactionUI(
     val currency: String,
     val merchantLogoUrl: String? = null,
     val accountId: String? = null,
-    val transactionStatus: String = "settled"
+    val transactionStatus: String = "settled",
+    val accountDeleted: Boolean = false
 )
-
-data class CreatedTransactionNotice(
+enum class TransactionNoticeKind { CREATED, UPDATED, DELETED }
+data class TransactionNotice(
     val transaction: TransactionUI,
-    val filterChanged: Boolean
+    val filterChanged: Boolean,
+    val kind: TransactionNoticeKind = TransactionNoticeKind.CREATED
 )
 
 @Composable
@@ -120,13 +122,19 @@ fun TransactionsScreen(
     onDismissCategoryUpdateError: () -> Unit = {},
     onAddTransaction: (() -> Unit)? = null,
     canEditCategory: Boolean = true,
-    createdTransactionNotice: CreatedTransactionNotice? = null,
-    onDismissCreatedTransaction: () -> Unit = {},
+    transactionNotice: TransactionNotice? = null,
+    onDismissTransactionNotice: () -> Unit = {},
+    onEditTransaction: ((TransactionUI) -> Unit)? = null,
+    showAddFirstTransactionState: Boolean = false,
 ) {
 
     var editingTransaction by remember { mutableStateOf<TransactionUI?>(null) }
 
     val scope = rememberCoroutineScope()
+
+    val highlightedTransactionId = transactionNotice
+        ?.takeIf { it.kind != TransactionNoticeKind.DELETED }
+        ?.transaction?.id
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 700.dp
@@ -145,9 +153,11 @@ fun TransactionsScreen(
                     onFilterSelected = onFilterSelected,
                     onLoadNextPage = onLoadNextPage,
                     onAddTransaction = onAddTransaction,
-                    createdTransactionNotice = createdTransactionNotice,
-                    onDismissCreatedTransaction = onDismissCreatedTransaction,
-                    onEditCategory = if (canEditCategory) {
+                    transactionNotice = transactionNotice,
+                    onDismissTransactionNotice = onDismissTransactionNotice,
+                    showAddFirstTransactionState = showAddFirstTransactionState,
+                    highlightedTransactionId = highlightedTransactionId,
+                    onEditCategory = onEditTransaction ?: if (canEditCategory) {
                         { transaction: TransactionUI ->
                             onDismissCategoryUpdateError()
                             editingTransaction = transaction
@@ -170,9 +180,11 @@ fun TransactionsScreen(
                     onFilterSelected = onFilterSelected,
                     onPageSelected = onPageSelected,
                     onAddTransaction = onAddTransaction,
-                    createdTransactionNotice = createdTransactionNotice,
-                    onDismissCreatedTransaction = onDismissCreatedTransaction,
-                    onEditCategory = if (canEditCategory) {
+                    transactionNotice = transactionNotice,
+                    onDismissTransactionNotice = onDismissTransactionNotice,
+                    showAddFirstTransactionState = showAddFirstTransactionState,
+                    highlightedTransactionId = highlightedTransactionId,
+                    onEditCategory = onEditTransaction ?: if (canEditCategory) {
                         { transaction: TransactionUI ->
                             editingTransaction = transaction
                         }
@@ -217,8 +229,10 @@ private fun MobileTransactionsList(
     onFilterSelected: (String) -> Unit = {},
     onLoadNextPage: () -> Unit = {},
     onAddTransaction: (() -> Unit)? = null,
-    createdTransactionNotice: CreatedTransactionNotice? = null,
-    onDismissCreatedTransaction: () -> Unit = {},
+    transactionNotice: TransactionNotice? = null,
+    onDismissTransactionNotice: () -> Unit = {},
+    showAddFirstTransactionState: Boolean = false,
+    highlightedTransactionId: String? = null,
     onEditCategory: ((TransactionUI) -> Unit)?
 ) {
     var showSearch by remember { mutableStateOf(false) }
@@ -388,11 +402,11 @@ private fun MobileTransactionsList(
         }
 
 
-        createdTransactionNotice?.let { notice ->
-            CreatedTransactionBanner(
+        transactionNotice?.let { notice ->
+            TransactionNoticeBanner(
                 notice = notice,
                 visibleInList = isLoading || transactions.any { it.id == notice.transaction.id },
-                onDismiss = onDismissCreatedTransaction
+                onDismiss = onDismissTransactionNotice
             )
         }
 
@@ -408,6 +422,7 @@ private fun MobileTransactionsList(
             when {
                 isSyncing && transactions.isEmpty() -> item { LoadingTransactionsState(loadingLabel) }
                 isLoading && transactions.isEmpty()  -> item { LoadingTransactionsState(loadingLabel) }
+                showAddFirstTransactionState -> item { AddFirstTransactionState() }
                 searchTransactions.isEmpty() -> item {
                     TransactionsInlineMessage(message = emptyLabel)
                 }
@@ -424,7 +439,7 @@ private fun MobileTransactionsList(
                             MobileTransactionRow(
                                 transaction = transaction,
                                 onEditCategory = onEditCategory,
-                                highlighted = transaction.id == createdTransactionNotice?.transaction?.id
+                                highlighted = transaction.id == highlightedTransactionId
                             )
                         }
                     }
@@ -466,7 +481,7 @@ private fun MobileTransactionRow(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "${localiseCategory(transaction.category)} • ${transaction.accountName}",
+                text = "${localiseCategory(transaction.category)} • ${accountLabel(transaction)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -514,8 +529,10 @@ private fun DesktopTransactionsTable(
     onFilterSelected: (String) -> Unit = {},
     onPageSelected: (Int) -> Unit = {},
     onAddTransaction: (() -> Unit)? = null,
-    createdTransactionNotice: CreatedTransactionNotice? = null,
-    onDismissCreatedTransaction: () -> Unit = {},
+    transactionNotice: TransactionNotice? = null,
+    onDismissTransactionNotice: () -> Unit = {},
+    showAddFirstTransactionState: Boolean = false,
+    highlightedTransactionId: String? = null,
     onEditCategory: ((TransactionUI) -> Unit)?
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -638,11 +655,11 @@ private fun DesktopTransactionsTable(
         }
 
 
-        createdTransactionNotice?.let { notice ->
-            CreatedTransactionBanner(
+        transactionNotice?.let { notice ->
+            TransactionNoticeBanner(
                 notice = notice,
                 visibleInList = isLoading || transactions.any { it.id == notice.transaction.id },
-                onDismiss = onDismissCreatedTransaction
+                onDismiss = onDismissTransactionNotice
             )
         }
 
@@ -667,6 +684,10 @@ private fun DesktopTransactionsTable(
                         message = errorMessage,
                         isError = true
                     )
+                }
+
+                showAddFirstTransactionState -> {
+                    AddFirstTransactionState()
                 }
 
                 searchTransactions.isEmpty() -> {
@@ -694,7 +715,7 @@ private fun DesktopTransactionsTable(
                                 transaction = transaction,
                                 editLabel = editLabel,
                                 onEditCategory = onEditCategory,
-                                highlighted = transaction.id == createdTransactionNotice?.transaction?.id
+                                highlighted = transaction.id == highlightedTransactionId
                             )
                         }
                     }
@@ -767,7 +788,7 @@ private fun TransactionTableRow(
         TableCell(transaction.dateLabel, 1f)
         MerchantTableCell(transaction, 1.5f)
         TableCell(localiseCategory(transaction.category), 1.2f)
-        TableCell(transaction.accountName, 1.5f)
+        TableCell(accountLabel(transaction), 1.5f)
 
         TableCell(
             text = formatAmount(transaction.amount, transaction.currency),
@@ -1036,7 +1057,7 @@ private fun selectableCategories(transaction: TransactionUI): List<String> {
     }
 }
 
-private fun formatAmount(amount: Double, currency: String): String {
+internal fun formatAmount(amount: Double, currency: String): String {
     val sign   = if (amount >= 0) "+" else "-"
     val symbol = getCurrencySymbol(currency.uppercase())
     // Always show two decimals (12.5 -> 12.50) without platform-specific String.format.
@@ -1059,8 +1080,8 @@ private fun AddTransactionButton(onClick: () -> Unit, modifier: Modifier = Modif
 }
 
 @Composable
-private fun CreatedTransactionBanner(
-    notice: CreatedTransactionNotice,
+private fun TransactionNoticeBanner(
+    notice: TransactionNotice,
     visibleInList: Boolean,
     onDismiss: () -> Unit
 ) {
@@ -1080,7 +1101,13 @@ private fun CreatedTransactionBanner(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = appStringResource(StringKey.MANUAL_TRANSACTIONS_SAVED_TITLE),
+                    text = appStringResource(
+                        when (notice.kind) {
+                            TransactionNoticeKind.CREATED -> StringKey.MANUAL_TRANSACTIONS_SAVED_TITLE
+                            TransactionNoticeKind.UPDATED -> StringKey.MANUAL_TRANSACTIONS_UPDATED_TITLE
+                            TransactionNoticeKind.DELETED -> StringKey.MANUAL_TRANSACTIONS_DELETED_TITLE
+                        }
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1100,7 +1127,7 @@ private fun CreatedTransactionBanner(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                if (!visibleInList) {
+                if (!visibleInList && notice.kind != TransactionNoticeKind.DELETED) {
                     Text(
                         text = appStringResource(StringKey.MANUAL_TRANSACTIONS_SAVED_FURTHER_DOWN),
                         style = MaterialTheme.typography.bodySmall
@@ -1116,3 +1143,37 @@ private fun CreatedTransactionBanner(
         }
     }
 }
+
+
+/** Empty state for a user with no manual transactions yet. */
+@Composable
+private fun AddFirstTransactionState() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = appStringResource(StringKey.MANUAL_TRANSACTIONS_EMPTY_TITLE),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = appStringResource(StringKey.MANUAL_TRANSACTIONS_EMPTY_BODY),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+
+@Composable
+internal fun accountLabel(transaction: TransactionUI): String =
+    if (transaction.accountDeleted) {
+        transaction.accountName + " (" +
+                appStringResource(StringKey.MANUAL_TRANSACTIONS_ACCOUNT_DELETED) + ")"
+    } else {
+        transaction.accountName
+    }

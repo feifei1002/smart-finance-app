@@ -25,7 +25,8 @@ data class ImportedTransactionResponse(
     val amount: Double,
     val currency: String,
     val merchantLogoUrl: String? = null,
-    val transactionStatus: String = "settled"
+    val transactionStatus: String = "settled",
+    val accountDeleted: Boolean = false
 )
 
 
