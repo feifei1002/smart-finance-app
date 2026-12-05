@@ -566,6 +566,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transaction details",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "This transaction belongs to a deleted account, so it can't be edited or deleted. It's kept so your history stays complete.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Close",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Could not load dashboard data. Please try again.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Your financial data changed while loading. Please try again.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Deleted",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "No time-of-day data is available for manually recorded transactions.",
     )
 
     private val es = mapOf(
@@ -1118,6 +1122,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Detalles de la transacción",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Esta transacción pertenece a una cuenta eliminada, por lo que no se puede editar ni eliminar. Se conserva para que tu historial esté completo.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Cerrar",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "No se pudieron cargar los datos del panel. Inténtalo de nuevo.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Tus datos financieros cambiaron durante la carga. Inténtalo de nuevo.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Eliminada",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Las transacciones registradas manualmente no tienen datos de hora.",
     )
 
     private val fr = mapOf(
@@ -1670,6 +1678,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Détails de la transaction",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Cette transaction appartient à un compte supprimé : elle ne peut être ni modifiée ni supprimée. Elle est conservée pour que votre historique reste complet.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Fermer",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Impossible de charger les données du tableau de bord. Réessayez.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Vos données financières ont changé pendant le chargement. Réessayez.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Supprimé",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Les transactions saisies manuellement ne contiennent pas d’heure.",
     )
 
     private val nl = mapOf(
@@ -2216,6 +2228,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transactiedetails",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Deze transactie hoort bij een verwijderde rekening en kan daarom niet worden bewerkt of verwijderd. Ze blijft bewaard zodat je geschiedenis compleet is.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Sluiten",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Dashboardgegevens konden niet worden geladen. Probeer het opnieuw.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Je financiële gegevens zijn tijdens het laden gewijzigd. Probeer het opnieuw.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Verwijderd",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Voor handmatig ingevoerde transacties zijn geen tijdgegevens beschikbaar.",
     )
 
     private val de = mapOf(
@@ -2761,6 +2777,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Transaktionsdetails",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Diese Transaktion gehört zu einem gelöschten Konto und kann daher weder bearbeitet noch gelöscht werden. Sie bleibt erhalten, damit dein Verlauf vollständig ist.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Schließen",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Die Dashboard-Daten konnten nicht geladen werden. Bitte erneut versuchen.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Deine Finanzdaten wurden während des Ladens geändert. Bitte erneut versuchen.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Gelöscht",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Für manuell erfasste Transaktionen sind keine Uhrzeitdaten verfügbar.",
     )
 
     private val it = mapOf(
@@ -3307,6 +3327,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Dettagli transazione",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Questa transazione appartiene a un conto eliminato, quindi non può essere modificata né eliminata. Viene conservata per mantenere completa la tua cronologia.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Chiudi",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Impossibile caricare i dati della dashboard. Riprova.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "I tuoi dati finanziari sono cambiati durante il caricamento. Riprova.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Eliminato",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Le transazioni registrate manualmente non contengono dati sull’orario.",
     )
 
     private val pl = mapOf(
@@ -3853,6 +3877,10 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "Szczegóły transakcji",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "Ta transakcja należy do usuniętego konta, więc nie można jej edytować ani usunąć. Jest zachowana, aby historia była kompletna.",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "Zamknij",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "Nie udało się wczytać danych panelu. Spróbuj ponownie.",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "Dane finansowe zmieniły się podczas wczytywania. Spróbuj ponownie.",
+        StringKey.MANUAL_DASHBOARD_DELETED to "Usunięte",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "Ręcznie zapisane transakcje nie zawierają informacji o godzinie.",
         )
 
     private val zhTW = mapOf(
@@ -4399,5 +4427,9 @@ object AppStrings {
         StringKey.MANUAL_TRANSACTIONS_DETAILS to "交易詳情",
         StringKey.MANUAL_TRANSACTIONS_READ_ONLY to "這筆交易屬於已刪除的帳戶，因此無法編輯或刪除。保留此紀錄是為了讓你的歷史資料完整。",
         StringKey.MANUAL_TRANSACTIONS_CLOSE to "關閉",
+        StringKey.MANUAL_DASHBOARD_LOAD_FAILED to "無法載入儀表板資料，請重試。",
+        StringKey.MANUAL_DASHBOARD_CHANGED to "載入期間財務資料已變更，請重試。",
+        StringKey.MANUAL_DASHBOARD_DELETED to "已刪除",
+        StringKey.MANUAL_DASHBOARD_NO_TIME to "手動記錄的交易沒有時段資料。",
     )
 }

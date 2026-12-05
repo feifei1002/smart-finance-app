@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import io.ktor.utils.io.CancellationException
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 
@@ -24,12 +25,17 @@ sealed interface ConversionResult {
 object ExchangeRateService {
 
     private var cachedRates: Map<String, Double> = emptyMap()
+    private var cachedBaseUrl: String? = null
     private var lastFetchTime: Long = 0L
     private const val CACHE_DURATION_MS = 60 * 60 * 1000L // 1 hour
 
-    suspend fun getRates(client: HttpClient, baseUrl: String): Map<String, Double> {
+    suspend fun getRates(
+        client: HttpClient,
+        baseUrl: String,
+        forceRefresh: Boolean = false
+    ): Map<String, Double> {
         val now = Clock.System.now().toEpochMilliseconds()
-        if (cachedRates.isNotEmpty() && (now - lastFetchTime) < CACHE_DURATION_MS) {
+        if (!forceRefresh && cachedBaseUrl == baseUrl && cachedRates.isNotEmpty() && (now - lastFetchTime) < CACHE_DURATION_MS) {
             return cachedRates
         }
 
@@ -38,7 +44,8 @@ object ExchangeRateService {
             if (response.status == HttpStatusCode.OK) {
                 val body = response.body<ExchangeRatesResponse>()
                 if (body.rates.isNotEmpty()) {
-                    cachedRates   = body.rates
+                    cachedBaseUrl = baseUrl
+                    cachedRates = body.rates
                     lastFetchTime = now
                     cachedRates
                 } else {
@@ -47,6 +54,8 @@ object ExchangeRateService {
             } else {
                 emptyMap()
             }
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
             emptyMap()
         }
@@ -72,8 +81,10 @@ object ExchangeRateService {
         if (from == to) return ConversionResult.Success(amount)
         if (rates.isEmpty()) return ConversionResult.RatesUnavailable
 
-        val fromRate = rates[from] ?: return ConversionResult.MissingCurrency(from)
-        val toRate = rates[to] ?: return ConversionResult.MissingCurrency(to)
+        val fromRate = rates[from]?.takeIf { it.isFinite() && it > 0.0 }
+            ?: return ConversionResult.MissingCurrency(from)
+        val toRate = rates[to]?.takeIf { it.isFinite() && it > 0.0 }
+            ?: return ConversionResult.MissingCurrency(to)
 
         val amountInEur = amount / fromRate
         return ConversionResult.Success(amountInEur * toRate)

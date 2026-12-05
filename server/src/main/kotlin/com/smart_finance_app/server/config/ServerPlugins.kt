@@ -39,6 +39,7 @@ internal fun Application.configurePlugins() {
 
     install(RateLimit) {
         for ((name, limit) in listOf(
+            "dashboard-read" to 180,
             "accounts-read" to 60,
             "accounts-write" to 10,
             "transactions-read" to 120,

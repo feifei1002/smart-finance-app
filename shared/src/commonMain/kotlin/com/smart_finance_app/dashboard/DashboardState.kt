@@ -7,6 +7,7 @@ import com.smart_finance_app.currency.getCurrencySymbol
 import com.smart_finance_app.transactions.TransactionCategories
 import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
@@ -32,7 +33,8 @@ data class DashboardState(
     val rawTransactions: List<TransactionData>,
     val balanceChangePercent: Float,
     val incomeChangePercent: Float,
-    val expenseChangePercent: Float
+    val expenseChangePercent: Float,
+    val manualMode: Boolean = false
 )
 
 private val categoryColors = listOf(
@@ -144,8 +146,9 @@ fun computeSpendingCategories(
                 txYear == last.year && txMonth == last.month.number
             }
             SpendingPeriod.LAST_3_MONTHS -> {
-                val cutoff = now.date.minus(DatePeriod(months = 3))
-                (txYear > cutoff.year) || (txYear == cutoff.year && txMonth >= cutoff.month.number)
+                val cutoff = LocalDate(now.year, now.month.number, 1).minus(DatePeriod(months = 2))
+                val date = runCatching { LocalDate.parse(tx.timestamp.take(10)) }.getOrNull()
+                date != null && date >= cutoff && date <= now.date
             }
             SpendingPeriod.THIS_YEAR -> txYear == now.year
         }
@@ -369,7 +372,8 @@ fun computeDashboardState(
             maskedNumber = account.maskedNumber,
             balance      = if (convertedBalance != null)
                 formatCurrency(convertedBalance, symbol, displayCurrency) else "--",
-            balanceValue = convertedBalance
+            balanceValue = convertedBalance,
+            isDeleted = account.isDeleted
         )
     }
 

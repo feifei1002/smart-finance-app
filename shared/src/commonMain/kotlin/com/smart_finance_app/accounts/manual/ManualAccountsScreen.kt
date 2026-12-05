@@ -76,6 +76,7 @@ fun ManualAccountsScreen(
                 ManualAccountsContent(
                     authToken = authToken,
                     api = api,
+                    onAccountChanged = onAccountChanged,
                     onOpenAccount = { selectedAccountId = it }
                 )
             }
@@ -87,6 +88,7 @@ fun ManualAccountsScreen(
                     api = managementApi,
                     onBack = { selectedAccountId = null },
                     onDeleted = {
+                        onAccountChanged()
                         selectedAccountId = null
                         stateHolder.removeState("details:$accountId")
                     },
@@ -101,7 +103,8 @@ fun ManualAccountsScreen(
 private fun ManualAccountsContent(
     authToken: String,
     api: ManualAccountsApi,
-    onOpenAccount: (String) -> Unit
+    onOpenAccount: (String) -> Unit,
+    onAccountChanged: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf(emptyList<ManualAccountResponse>()) }
@@ -188,6 +191,7 @@ private fun ManualAccountsContent(
                 when (val result = api.createAccount(authToken, request, requestId)) {
                     is CreateManualAccountResult.Success -> {
                         pendingRequestJson = null
+                        onAccountChanged()
                         accounts = (listOf(result.account) + accounts).distinctBy { it.id }
                         loaded = true
                         showForm = false

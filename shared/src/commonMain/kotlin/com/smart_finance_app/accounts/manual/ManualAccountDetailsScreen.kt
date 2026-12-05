@@ -217,7 +217,7 @@ fun ManualAccountDetailsScreen(
                             mode = null
                             notice = if (attempt.action == ManualAccountAction.ADJUST)
                                 StringKey.MANUAL_ACCOUNT_BALANCE_UPDATED else StringKey.MANUAL_ACCOUNT_UPDATED
-                            if (attempt.action == ManualAccountAction.EDIT) onAccountChanged()
+                            onAccountChanged()
                             loadDetails(allowWhileSaving = true)
                             scope.launch { loadHistory() }
                         }

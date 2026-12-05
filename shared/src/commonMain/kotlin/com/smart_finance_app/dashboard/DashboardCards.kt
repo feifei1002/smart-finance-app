@@ -417,7 +417,9 @@ internal fun BudgetProgressCardContent(
     transactions: List<TransactionData>,
     currency: String,
     exchangeRates: Map<String, Double>,
-    api: BudgetApi
+    api: BudgetApi,
+    manualMode: Boolean = false,
+    onRetryRates: () -> Unit = {}
 ) {
     val scope  = rememberCoroutineScope()
     val symbol = getCurrencySymbol(currency)
@@ -438,7 +440,7 @@ internal fun BudgetProgressCardContent(
 
     suspend fun loadBudgets() {
         when (val r = api.getBudgets(authToken)) {
-            is BudgetResult.Success -> budgets = r.data
+            is BudgetResult.Success -> { budgets = r.data; errorMsg = null }
             is BudgetResult.Failure -> {errorMsg = AppStrings.get(
                 LocaleController.currentLanguageCode,
                 r.message
@@ -455,6 +457,25 @@ internal fun BudgetProgressCardContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SectionTitle(appStringResource(StringKey.DASHBOARD_BUDGET_PROGRESS))
+        val missingRates = manualMode && budgets.any { budget ->
+            budget.currency != currency && listOf(budget.currency, currency).any {
+                val rate = exchangeRates[it]
+                rate == null || !rate.isFinite() || rate <= 0.0
+            }
+        }
+        if (manualMode && (errorMsg != null || missingRates)) {
+            Text(
+                text = if (missingRates) appStringResource(StringKey.CURRENCY_RATES_UNAVAILABLE)
+                    else errorMsg.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            OutlinedButton(onClick = {
+                if (missingRates) onRetryRates() else scope.launch { loadBudgets() }
+            }) { Text(appStringResource(StringKey.COMMON_RETRY)) }
+            return@Column
+
+        }
         if (errorMsg != null) {
             Text(
                 text = errorMsg ?: "",

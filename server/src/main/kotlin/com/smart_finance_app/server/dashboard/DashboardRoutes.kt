@@ -6,5 +6,6 @@ import io.ktor.server.routing.Route
 fun Route.dashboardRoutes() {
     authenticate("auth-jwt") {
         dashboardLayoutRoutes()
+        manualDashboardRoutes()
     }
 }

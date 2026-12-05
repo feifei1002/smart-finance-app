@@ -39,7 +39,8 @@ data class AccountData(
     val accountId: String,
     val bankName: String,
     val maskedNumber: String,
-    val provider: String
+    val provider: String,
+    val isDeleted: Boolean = false
 )
 
 // ── Sealed results ────────────────────────────────────────────────────────────
