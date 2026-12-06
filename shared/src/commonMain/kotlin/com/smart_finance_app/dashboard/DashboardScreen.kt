@@ -283,7 +283,8 @@ fun DashboardScreen(
                         onViewAllTransactionsClicked = onViewAllTransactionsClicked,
                         budgetApi = budgetApi,
                         exchangeRates = exchangeRates,
-                        ratesWarning  = ratesWarning
+                        ratesWarning  = ratesWarning,
+                        onOpenAccountsClicked = onConnectAccountClicked,
                     )
                 }
             }
@@ -1137,6 +1138,7 @@ internal fun DesktopDashboard(
     ratesWarning: String? = null,
     accountChoices: List<AccountOverview> = state.accounts,
     onRetryRates: () -> Unit = {},
+    onOpenAccountsClicked: () -> Unit,
 ) {
     val greeting = rememberGreeting()
     val scope = rememberCoroutineScope()
@@ -1144,6 +1146,8 @@ internal fun DesktopDashboard(
     var accountDropdownExpanded by remember { mutableStateOf(false) }
     var isCustomizing by remember { mutableStateOf(false) }
     var showChartsSheet by remember { mutableStateOf(false) }
+    var showAddBudgetDialog by remember { mutableStateOf(false) }
+    var budgetRefreshRequest by remember { mutableStateOf(0) }
     var enlargedCardKey by remember { mutableStateOf<String?>(null) }
 
     // Snapshot for Cancel — hoisted here so they survive LazyColumn recomposition
@@ -1720,7 +1724,8 @@ internal fun DesktopDashboard(
                     authToken = authToken,
                     transactions = state.rawTransactions,
                     currency = state.currency,
-                    exchangeRates = exchangeRates
+                    exchangeRates = exchangeRates,
+                    refreshRequest = budgetRefreshRequest,
                 )
             }
         }
@@ -1828,7 +1833,7 @@ internal fun DesktopDashboard(
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            OutlinedButton(onClick = { }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = onOpenAccountsClicked, modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = appStringResource(StringKey.DASHBOARD_ADD_ACCOUNT),
                                     style = MaterialTheme.typography.labelMedium,
@@ -1848,15 +1853,15 @@ internal fun DesktopDashboard(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SectionTitle(appStringResource(StringKey.DASHBOARD_QUICK_ACTIONS))
-                            Button(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = onOpenAccountsClicked, modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = appStringResource(StringKey.DASHBOARD_CONNECTED_ACCOUNTS),
+                                    text = appStringResource(StringKey.NAV_ACCOUNTS),
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { showAddBudgetDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = appStringResource(StringKey.BUDGETS_ADD),
                                     style = MaterialTheme.typography.labelMedium,
@@ -1873,6 +1878,17 @@ internal fun DesktopDashboard(
                 }
             }
         }
+    }
+    if (showAddBudgetDialog) {
+        DashboardAddBudgetDialog(
+            authToken = authToken,
+            api = budgetApi,
+            onDismiss = { showAddBudgetDialog = false },
+            onCreated = {
+                showAddBudgetDialog = false
+                budgetRefreshRequest++
+            }
+        )
     }
 
     enlargedCardKey?.let { cardKey ->

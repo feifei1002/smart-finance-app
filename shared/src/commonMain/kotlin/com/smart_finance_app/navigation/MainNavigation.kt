@@ -561,7 +561,10 @@ private fun NavigationContent(
             transactionsLoaded           = dashboardTransactionsLoaded,
             transactionsLoadError        = dashboardTransactionsError,
             onRetryTransactions          = { scope.launch { loadDashboardTransactions() } },
-            refreshRequest               = bankConnectionRefreshRequest,
+            refreshRequest               = if (AppFeatures.bankIntegrationEnabled) { bankConnectionRefreshRequest
+                                            } else {
+                                                manualDashboardRefreshRequest
+                                            },
             onConnectAccountClicked      = onNavigateToAccounts,
             onViewAllTransactionsClicked = onNavigateToTransactions,
             api                          = dashboardApi,

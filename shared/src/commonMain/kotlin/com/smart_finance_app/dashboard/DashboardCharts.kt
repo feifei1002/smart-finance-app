@@ -33,12 +33,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smart_finance_app.StringKey
+import com.smart_finance_app.appStringResource
 import com.smart_finance_app.localiseCategory
 
 @Composable
 internal fun DonutChart(categories: List<SpendingCategory>, modifier: Modifier = Modifier) {
 
-    if (categories.isEmpty()) return
+    if (categories.isEmpty()) {
+        ChartEmptyState(
+            text = appStringResource(
+                StringKey.DASHBOARD_NO_SPENDING_DATA_YET
+            ),
+            modifier = modifier
+        )
+        return
+    }
 
     Canvas(modifier = modifier) {
         val strokeWidth = size.minDimension * 0.18f

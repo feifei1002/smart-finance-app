@@ -140,11 +140,21 @@ internal fun ManualDashboardScreen(
                         onViewAllTransactionsClicked = onViewAllTransactionsClicked, exchangeRates = rates,
                         accountChoices = choices, onRetryRates = { retry++ }
                     ) else DesktopDashboard(
-                        state = state, userName = userName, userId = userId, api = api, budgetApi = budgetApi,
-                        authToken = authToken, spendingPeriod = period, selectedAccounts = selected,
-                        onAccountsChanged = { selected = it }, onPeriodSelected = { period = it },
-                        onViewAllTransactionsClicked = onViewAllTransactionsClicked, exchangeRates = rates,
-                        accountChoices = choices, onRetryRates = { retry++ }
+                        state = state,
+                        userName = userName,
+                        userId = userId,
+                        api = api,
+                        budgetApi = budgetApi,
+                        authToken = authToken,
+                        spendingPeriod = period,
+                        selectedAccounts = selected,
+                        onAccountsChanged = { selected = it },
+                        onPeriodSelected = { period = it },
+                        onViewAllTransactionsClicked = onViewAllTransactionsClicked,
+                        exchangeRates = rates,
+                        accountChoices = choices,
+                        onRetryRates = { retry++ },
+                        onOpenAccountsClicked = onAddAccountClicked,
                     )
                 }
             }

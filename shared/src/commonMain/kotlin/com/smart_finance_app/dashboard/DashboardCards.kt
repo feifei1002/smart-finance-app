@@ -419,7 +419,8 @@ internal fun BudgetProgressCardContent(
     exchangeRates: Map<String, Double>,
     api: BudgetApi,
     manualMode: Boolean = false,
-    onRetryRates: () -> Unit = {}
+    onRetryRates: () -> Unit = {},
+    refreshRequest: Int = 0
 ) {
     val scope  = rememberCoroutineScope()
     val symbol = getCurrencySymbol(currency)
@@ -448,7 +449,7 @@ internal fun BudgetProgressCardContent(
         }
     }
 
-    LaunchedEffect(authToken, transactions) {
+    LaunchedEffect(authToken, transactions, refreshRequest) {
         loadBudgets()
     }
 
