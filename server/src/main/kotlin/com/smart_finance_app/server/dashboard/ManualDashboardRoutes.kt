@@ -36,12 +36,19 @@ internal fun Route.manualDashboardRoutes() {
     }
 }
 
-private fun ApplicationCall.dashboardOwner(): UUID = principal<JWTPrincipal>()?.userIdOrNull()
-    ?: throw IllegalArgumentException("Invalid user")
+private class DashboardAuthenticationRequired : IllegalStateException()
+
+private fun ApplicationCall.dashboardOwner(): UUID =
+    principal<JWTPrincipal>()?.userIdOrNull()
+        ?: throw DashboardAuthenticationRequired()
 
 private suspend inline fun <reified T : Any> ApplicationCall.manualDashboardResponse(block: () -> T) {
     val value = try { block() }
     catch (exception: CancellationException) { throw exception }
+    catch (_: DashboardAuthenticationRequired) {
+        respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid token"))
+        return
+    }
     catch (_: ManualDashboardChanged) {
         respond(HttpStatusCode.Conflict, ErrorResponse("DASHBOARD_CHANGED")); return
     } catch (_: IllegalArgumentException) {

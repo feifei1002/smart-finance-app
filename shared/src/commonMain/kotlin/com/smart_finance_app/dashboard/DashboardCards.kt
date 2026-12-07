@@ -459,10 +459,11 @@ internal fun BudgetProgressCardContent(
     ) {
         SectionTitle(appStringResource(StringKey.DASHBOARD_BUDGET_PROGRESS))
         val missingRates = manualMode && budgets.any { budget ->
-            budget.currency != currency && listOf(budget.currency, currency).any {
-                val rate = exchangeRates[it]
-                rate == null || !rate.isFinite() || rate <= 0.0
-            }
+            !budget.currency.equals(currency, ignoreCase = true) &&
+                    listOf(budget.currency, currency).any { code ->
+                        val rate = exchangeRates[code.uppercase()]
+                        rate == null || !rate.isFinite() || rate <= 0.0
+                    }
         }
         if (manualMode && (errorMsg != null || missingRates)) {
             Text(
