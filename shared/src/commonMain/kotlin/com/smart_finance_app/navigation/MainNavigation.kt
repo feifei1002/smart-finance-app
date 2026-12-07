@@ -206,6 +206,7 @@ private fun NavigationContent(
     var dashboardRecentTransactions by remember { mutableStateOf(emptyList<TransactionUI>()) }
     var lastSyncedToken by remember { mutableStateOf<String?>(null) }
     var bankConnectionRefreshRequest by remember { mutableStateOf(0) }
+    var manualDashboardRefreshRequest by remember { mutableStateOf(0) }
     var categoryUpdateError by remember { mutableStateOf<String?>(null) }
     var updatingCategoryTransactionId by remember { mutableStateOf<String?>(null) }
     var exchangeRates by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
@@ -359,25 +360,25 @@ private fun NavigationContent(
 
             if (version != transactionsLoadVersion || requestFilter != transactionsFilter) return
 
-            when (val result = pageResult) {
+            when (pageResult) {
                 is TransactionsResult.Success -> {
-                    val newItems = result.page.transactions.map { it.toTransactionUI() }
+                    val newItems = pageResult.page.transactions.map { it.toTransactionUI() }
 
                     transactions = if (append) {
                         (transactions + newItems).distinctBy { it.id }
                     } else {
                         newItems.distinctBy { it.id }
                     }
-                    transactionsPage = result.page.page
-                    transactionsHasMore = result.page.hasMore
-                    transactionsTotalCount = result.page.totalCount
+                    transactionsPage = pageResult.page.page
+                    transactionsHasMore = pageResult.page.hasMore
+                    transactionsTotalCount = pageResult.page.totalCount
                     transactionsLoadedOnce = true
                 }
 
                 is TransactionsResult.Failure -> {
                     transactionsError = AppStrings.get(
                         LocaleController.currentLanguageCode,
-                        result.message
+                        pageResult.message
                     )
                 }
             }
@@ -417,6 +418,7 @@ private fun NavigationContent(
             kind = kind
         )
         reloadTransactionsFromStart()
+        manualDashboardRefreshRequest++
     }
 
     /** After the server confirms a delete: remove it at once, then reload for paging/totals. */
@@ -429,6 +431,7 @@ private fun NavigationContent(
             kind = TransactionNoticeKind.DELETED
         )
         reloadTransactionsFromStart()
+        manualDashboardRefreshRequest++
     }
 
     LaunchedEffect(navigation) {
@@ -552,13 +555,16 @@ private fun NavigationContent(
         AppNavigation.Dashboard -> DashboardScreen(
             authToken                    = authToken,
             userName                     = userName,
-            userId                       = userEmail,
+            userId                       = if (AppFeatures.bankIntegrationEnabled) userEmail else userId,
             apiBaseUrl                   = apiBaseUrl,
             transactions                 = mappedTransactions,
             transactionsLoaded           = dashboardTransactionsLoaded,
             transactionsLoadError        = dashboardTransactionsError,
             onRetryTransactions          = { scope.launch { loadDashboardTransactions() } },
-            refreshRequest               = bankConnectionRefreshRequest,
+            refreshRequest               = if (AppFeatures.bankIntegrationEnabled) { bankConnectionRefreshRequest
+                                            } else {
+                                                manualDashboardRefreshRequest
+                                            },
             onConnectAccountClicked      = onNavigateToAccounts,
             onViewAllTransactionsClicked = onNavigateToTransactions,
             api                          = dashboardApi,
@@ -574,12 +580,7 @@ private fun NavigationContent(
                     onAddTransaction = onAddTransaction,
                     onEditTransaction = onEditTransaction,
                     canEditCategory = AppFeatures.bankIntegrationEnabled,
-                    showAddFirstTransactionState = !AppFeatures.bankIntegrationEnabled &&
-                            transactionsLoadedOnce &&
-                            !transactionsLoading &&
-                            transactionsError == null &&
-                            transactionsFilter == "All" &&
-                            transactions.isEmpty(),
+                    showAddFirstTransactionState = transactionsLoadedOnce && !transactionsLoading && transactionsError == null && transactionsFilter == "All" && transactions.isEmpty(),
                     transactionNotice = transactionNotice,
                     onDismissTransactionNotice = { transactionNotice = null },
                     transactions  = transactions,
@@ -684,6 +685,7 @@ private fun NavigationContent(
                         api = manualAccountsApi,
                         managementApi = manualAccountManagementApi,
                         onAccountChanged = {
+                            manualDashboardRefreshRequest++
                             transactionsLoadVersion++
                             loadingTransactionsPage = null
                             transactionsLoading = false

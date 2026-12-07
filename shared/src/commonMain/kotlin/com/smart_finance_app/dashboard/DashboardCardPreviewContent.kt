@@ -26,6 +26,10 @@ internal fun DashboardCardPreviewContent(
     displayCurrency: String,
     rates: Map<String, Double>
 ) {
+    if (cardKey == "time_of_day" && state.manualMode) {
+        ChartEmptyState(appStringResource(StringKey.MANUAL_DASHBOARD_NO_TIME))
+        return
+    }
     when (cardKey) {
         "spending" -> {
             val filteredCategories = computeSpendingCategories(
@@ -35,7 +39,8 @@ internal fun DashboardCardPreviewContent(
                 rates = rates
             )
 
-            val chartCategories = filteredCategories.filter { it.percent >= 0.01f }
+            val chartCategories = if (state.manualMode) filteredCategories
+            else filteredCategories.filter { it.percent >= 0.01f }
 
             Column(
                 modifier = Modifier.fillMaxWidth(),

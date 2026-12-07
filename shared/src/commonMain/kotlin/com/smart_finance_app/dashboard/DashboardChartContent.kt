@@ -61,6 +61,14 @@ internal fun ChartCardContent(
     rates: Map<String, Double>,
     showTitle: Boolean = true
 ) {
+    if (key == "time_of_day" && state.manualMode) {
+        Column(Modifier.fillMaxSize()) {
+            if (showTitle) SectionTitle(appStringResource(StringKey.CHART_TIME_OF_DAY_TITLE))
+            ChartEmptyState(appStringResource(StringKey.MANUAL_DASHBOARD_NO_TIME), Modifier.weight(1f))
+        }
+        return
+    }
+    
     val sym = getCurrencySymbol(displayCurrency)
     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
 

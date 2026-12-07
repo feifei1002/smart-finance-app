@@ -8,7 +8,7 @@ import com.smart_finance_app.appStringResource
 data class SpendingCategory(val name: String, val percent: Float, val amount: String, val color: Color)
 data class MonthlyPoint(val month: String, val income: Float, val expenses: Float)
 data class Transaction(val name: String, val date: String, val amount: String, val isIncome: Boolean)
-data class AccountOverview(val accountId: String, val bankName: String, val maskedNumber: String, val balance: String, val balanceValue: Double?)
+data class AccountOverview(val accountId: String, val bankName: String, val maskedNumber: String, val balance: String, val balanceValue: Double?, val isDeleted: Boolean = false)
 
 
 // ── Chart card catalogue ──────────────────────────────────────────────────────

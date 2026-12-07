@@ -88,7 +88,7 @@ fun computeBudgetsWithSpending(
     rates: Map<String, Double> = emptyMap()
 ): List<BudgetWithSpending> {
     val now = Clock.System.now()
-        .toLocalDateTime(kotlinx.datetime.TimeZone.UTC)
+        .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
 
     return budgets.mapNotNull { budget ->
         val relevant = transactions.filter { tx ->

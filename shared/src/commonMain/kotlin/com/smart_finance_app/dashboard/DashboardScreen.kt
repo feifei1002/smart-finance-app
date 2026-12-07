@@ -71,16 +71,19 @@ fun DashboardScreen(
     api: DashboardApi,
     budgetApi: BudgetApi
 ) {
-    /*
-    A temporary title-only placeholder.
-    Replace the placeholder with a manual Dashboard when its account/transaction data source is ready.
-     */
     if (!AppFeatures.bankIntegrationEnabled) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(appStringResource(StringKey.NAV_DASHBOARD))
+        key(userId) {
+            ManualDashboardScreen(
+                authToken = authToken,
+                userId = userId,
+                userName = userName,
+                apiBaseUrl = apiBaseUrl,
+                refreshRequest = refreshRequest,
+                api = api,
+                budgetApi = budgetApi,
+                onViewAllTransactionsClicked = onViewAllTransactionsClicked,
+                onAddAccountClicked = onConnectAccountClicked
+            )
         }
         return
     }
@@ -280,7 +283,8 @@ fun DashboardScreen(
                         onViewAllTransactionsClicked = onViewAllTransactionsClicked,
                         budgetApi = budgetApi,
                         exchangeRates = exchangeRates,
-                        ratesWarning  = ratesWarning
+                        ratesWarning  = ratesWarning,
+                        onOpenAccountsClicked = onConnectAccountClicked,
                     )
                 }
             }
@@ -289,7 +293,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun MobileDashboard(
+internal fun MobileDashboard(
     state: DashboardState,
     userName: String,
     userId: String,
@@ -303,10 +307,12 @@ private fun MobileDashboard(
     onViewAllTransactionsClicked: () -> Unit,
     exchangeRates: Map<String, Double>,
     ratesWarning: String? = null,
+    accountChoices: List<AccountOverview> = state.accounts,
+    onRetryRates: () -> Unit = {},
 ) {
     val greeting = rememberGreeting()
     val scope    = rememberCoroutineScope()
-    val accountOptions = state.accounts.map { it.bankName }
+    val accountOptions = accountChoices
     var accountDropdownExpanded by remember { mutableStateOf(false) }
     var isCustomizing by remember { mutableStateOf(false) }
     var showChartsSheet by remember { mutableStateOf(false) }
@@ -508,31 +514,22 @@ private fun MobileDashboard(
 
     // ── 1. FILTERED BALANCES & ACCOUNTS ──
     val activeAccounts = remember(selectedAccounts, state.accounts) {
-        if (selectedAccounts.isEmpty()) state.accounts
-        else state.accounts.filter { it.bankName in selectedAccounts }
+        state.accounts.filter {
+            !it.isDeleted && (selectedAccounts.isEmpty() || it.accountId in selectedAccounts)
+        }
     }
 
     // Calculates display balance based on selected account(s)
-    val displayBalance = remember(activeAccounts, state.accounts) {
+    val displayBalance = remember(selectedAccounts, activeAccounts, state.currentBalance) {
         if (selectedAccounts.isEmpty()) state.currentBalance
-        else state.accounts
-            .filter { it.bankName in selectedAccounts }
-            .sumOf { it.balanceValue ?: 0.0 }
+        else activeAccounts.sumOf { it.balanceValue ?: 0.0 }
     }
 
     // ── 2. FILTERED RAW TRANSACTIONS ──
-    val selectedAccountIds = remember(selectedAccounts, state.accounts) {
-        state.accounts
-            .filter { it.bankName in selectedAccounts }
-            .map { it.accountId }
-            .toSet()
-    }
-
+    val selectedAccountIds = selectedAccounts
     val filteredRawTransactions = remember(selectedAccountIds, state.rawTransactions) {
         if (selectedAccountIds.isEmpty()) state.rawTransactions
-        else state.rawTransactions.filter { tx ->
-            tx.accountId in selectedAccountIds
-        }
+        else state.rawTransactions.filter { it.accountId in selectedAccountIds }
     }
 
     val (displayMonthlyIncome, displayMonthlyExpenses) = remember(
@@ -551,7 +548,9 @@ private fun MobileDashboard(
     val allAccountsLabel = appStringResource(StringKey.DASHBOARD_ALL_ACCOUNTS)
     val accountsCountLabel = appStringResource(StringKey.DASHBOARD_ACCOUNTS_COUNT)
     val selectorLabel = if (selectedAccounts.isEmpty()) allAccountsLabel
-    else if (selectedAccounts.size == 1) selectedAccounts.first()
+    else if (selectedAccounts.size == 1) accountOptions.firstOrNull {
+        it.accountId == selectedAccounts.first()
+    }?.let { dashboardAccountLabel(it, accountOptions) } ?: allAccountsLabel
     else accountsCountLabel.replace("%1\$d", "${selectedAccounts.size}")
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -682,17 +681,17 @@ private fun MobileDashboard(
                                     text = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(
-                                                checked = account in selectedAccounts,
+                                                checked = account.accountId in selectedAccounts,
                                                 onCheckedChange = { checked ->
-                                                    val next = if (checked) selectedAccounts + account else selectedAccounts - account
+                                                    val next = if (checked) selectedAccounts + account.accountId else selectedAccounts - account.accountId
                                                     onAccountsChanged(next)
                                                 }
                                             )
-                                            Text(account, style = MaterialTheme.typography.bodySmall)
+                                            Text(dashboardAccountLabel(account, accountOptions), style = MaterialTheme.typography.bodySmall)
                                         }
                                     },
                                     onClick = {
-                                        val next = if (account in selectedAccounts) selectedAccounts - account else selectedAccounts + account
+                                        val next = if (account.accountId in selectedAccounts) selectedAccounts - account.accountId else selectedAccounts + account.accountId
                                         onAccountsChanged(next)
                                     }
                                 )
@@ -961,7 +960,8 @@ private fun MobileDashboard(
                                         displayCurrency = CurrencyController.currentCurrency,
                                         rates           = exchangeRates
                                     )
-                                    val chartCategories = filteredCategories.filter { it.percent >= 0.01f }
+                                    val chartCategories = if (state.manualMode) filteredCategories
+                                    else filteredCategories.filter { it.percent >= 0.01f }
                                     Column(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1017,6 +1017,8 @@ private fun MobileDashboard(
             DashboardCard(modifier = Modifier.height(FULL_CARD_HEIGHT)) {
                 BudgetProgressCardContent(
                     api = budgetApi,
+                    manualMode = state.manualMode,
+                    onRetryRates = onRetryRates,
                     authToken = authToken,
                     transactions = state.rawTransactions,
                     currency = state.currency,
@@ -1120,7 +1122,7 @@ private fun MobileDashboard(
 }
 
 @Composable
-private fun DesktopDashboard(
+internal fun DesktopDashboard(
     state: DashboardState,
     userName: String,
     userId: String,
@@ -1134,13 +1136,18 @@ private fun DesktopDashboard(
     onViewAllTransactionsClicked: () -> Unit,
     exchangeRates: Map<String, Double>,
     ratesWarning: String? = null,
+    accountChoices: List<AccountOverview> = state.accounts,
+    onRetryRates: () -> Unit = {},
+    onOpenAccountsClicked: () -> Unit,
 ) {
     val greeting = rememberGreeting()
     val scope = rememberCoroutineScope()
-    val accountOptions = state.accounts.map { it.bankName }
+    val accountOptions = accountChoices
     var accountDropdownExpanded by remember { mutableStateOf(false) }
     var isCustomizing by remember { mutableStateOf(false) }
     var showChartsSheet by remember { mutableStateOf(false) }
+    var showAddBudgetDialog by remember { mutableStateOf(false) }
+    var budgetRefreshRequest by remember { mutableStateOf(0) }
     var enlargedCardKey by remember { mutableStateOf<String?>(null) }
 
     // Snapshot for Cancel — hoisted here so they survive LazyColumn recomposition
@@ -1234,31 +1241,21 @@ private fun DesktopDashboard(
 
     // ── 1. FILTERED BALANCES & ACCOUNTS ──
     val activeAccounts = remember(selectedAccounts, state.accounts) {
-        if (selectedAccounts.isEmpty()) state.accounts
-        else state.accounts.filter { it.bankName in selectedAccounts }
+        state.accounts.filter {
+            !it.isDeleted && (selectedAccounts.isEmpty() || it.accountId in selectedAccounts)
+        }
     }
 
     // Calculates display balance based on selected account(s)
-    val displayBalance = remember(activeAccounts, state.accounts) {
+    val displayBalance = remember(selectedAccounts, activeAccounts, state.currentBalance) {
         if (selectedAccounts.isEmpty()) state.currentBalance
-        else state.accounts
-            .filter { it.bankName in selectedAccounts }
-            .sumOf { it.balanceValue ?: 0.0 }
+        else activeAccounts.sumOf { it.balanceValue ?: 0.0 }
     }
 
-    // ── 2. FILTERED RAW TRANSACTIONS ──
-    val selectedAccountIds = remember(selectedAccounts, state.accounts) {
-        state.accounts
-            .filter { it.bankName in selectedAccounts }
-            .map { it.accountId }
-            .toSet()
-    }
-
+    val selectedAccountIds = selectedAccounts
     val filteredRawTransactions = remember(selectedAccountIds, state.rawTransactions) {
         if (selectedAccountIds.isEmpty()) state.rawTransactions
-        else state.rawTransactions.filter { tx ->
-            tx.accountId in selectedAccountIds
-        }
+        else state.rawTransactions.filter { it.accountId in selectedAccountIds }
     }
 
     val (displayMonthlyIncome, displayMonthlyExpenses) = remember(
@@ -1276,7 +1273,9 @@ private fun DesktopDashboard(
     val allAccountsLabel = appStringResource(StringKey.DASHBOARD_ALL_ACCOUNTS)
     val accountsCountLabel = appStringResource(StringKey.DASHBOARD_ACCOUNTS_COUNT)
     val selectorLabel = if (selectedAccounts.isEmpty()) allAccountsLabel
-    else if (selectedAccounts.size == 1) selectedAccounts.first()
+    else if (selectedAccounts.size == 1) accountOptions.firstOrNull {
+        it.accountId == selectedAccounts.first()
+    }?.let { dashboardAccountLabel(it, accountOptions) } ?: allAccountsLabel
     else accountsCountLabel.replace("%1\$d", "${selectedAccounts.size}")
 
     // Row grouping for desktop chart cards — must live here in Composable scope, not inside LazyListScope
@@ -1431,22 +1430,22 @@ private fun DesktopDashboard(
                                     text = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(
-                                                checked = account in selectedAccounts,
+                                                checked = account.accountId in selectedAccounts,
                                                 onCheckedChange = { checked ->
                                                     val next =
-                                                        if (checked) selectedAccounts + account else selectedAccounts - account
+                                                        if (checked) selectedAccounts + account.accountId else selectedAccounts - account.accountId
                                                     onAccountsChanged(next)
                                                 }
                                             )
                                             Text(
-                                                account,
+                                                dashboardAccountLabel(account, accountOptions),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
                                     },
                                     onClick = {
                                         val next =
-                                            if (account in selectedAccounts) selectedAccounts - account else selectedAccounts + account
+                                            if (account.accountId in selectedAccounts) selectedAccounts - account.accountId else selectedAccounts + account.accountId
                                         onAccountsChanged(next)
                                     }
                                 )
@@ -1524,8 +1523,8 @@ private fun DesktopDashboard(
                                     displayCurrency = CurrencyController.currentCurrency,
                                     rates = exchangeRates
                                 )
-                                val chartCategories =
-                                    filteredCategories.filter { it.percent >= 0.01f }
+                                val chartCategories = if (state.manualMode) filteredCategories
+                                else filteredCategories.filter { it.percent >= 0.01f }
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -1720,10 +1719,13 @@ private fun DesktopDashboard(
             DashboardCard(modifier = Modifier.fillMaxWidth().height(FULL_CARD_HEIGHT)) {
                 BudgetProgressCardContent(
                     api = budgetApi,
+                    manualMode = state.manualMode,
+                    onRetryRates = onRetryRates,
                     authToken = authToken,
                     transactions = state.rawTransactions,
                     currency = state.currency,
-                    exchangeRates = exchangeRates
+                    exchangeRates = exchangeRates,
+                    refreshRequest = budgetRefreshRequest,
                 )
             }
         }
@@ -1780,7 +1782,7 @@ private fun DesktopDashboard(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SectionTitle(appStringResource(StringKey.DASHBOARD_ACCOUNTS_OVERVIEW))
-                            if (state.accounts.isEmpty()) {
+                            if (activeAccounts.isEmpty()) {
                                 Text(
                                     appStringResource(StringKey.DASHBOARD_NO_ACCOUNTS_TITLE),
                                     style = MaterialTheme.typography.bodySmall,
@@ -1792,7 +1794,7 @@ private fun DesktopDashboard(
                                         .verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
-                                    state.accounts.forEach { account ->
+                                    activeAccounts.forEach { account ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth()
                                                 .padding(vertical = 6.dp),
@@ -1806,7 +1808,7 @@ private fun DesktopDashboard(
                                                     fontWeight = FontWeight.Medium
                                                 )
                                                 Text(
-                                                    "**** ${account.maskedNumber}",
+                                                    if (state.manualMode) account.maskedNumber else "**** ${account.maskedNumber}",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -1817,19 +1819,21 @@ private fun DesktopDashboard(
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
-                                                Text(
-                                                    appStringResource(StringKey.ACCOUNTS_STATUS_CONNECTED),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFF16A34A)
-                                                )
+                                                if (!state.manualMode) {
+                                                    Text(
+                                                        appStringResource(StringKey.ACCOUNTS_STATUS_CONNECTED),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFF16A34A)
+                                                    )
+                                                }
                                             }
                                         }
-                                        if (account != state.accounts.last()) HorizontalDivider()
+                                        if (account != activeAccounts.last()) HorizontalDivider()
                                     }
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            OutlinedButton(onClick = { }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = onOpenAccountsClicked, modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = appStringResource(StringKey.DASHBOARD_ADD_ACCOUNT),
                                     style = MaterialTheme.typography.labelMedium,
@@ -1849,15 +1853,15 @@ private fun DesktopDashboard(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SectionTitle(appStringResource(StringKey.DASHBOARD_QUICK_ACTIONS))
-                            Button(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = onOpenAccountsClicked, modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = appStringResource(StringKey.DASHBOARD_CONNECTED_ACCOUNTS),
+                                    text = appStringResource(StringKey.NAV_ACCOUNTS),
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { showAddBudgetDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = appStringResource(StringKey.BUDGETS_ADD),
                                     style = MaterialTheme.typography.labelMedium,
@@ -1874,6 +1878,17 @@ private fun DesktopDashboard(
                 }
             }
         }
+    }
+    if (showAddBudgetDialog) {
+        DashboardAddBudgetDialog(
+            authToken = authToken,
+            api = budgetApi,
+            onDismiss = { showAddBudgetDialog = false },
+            onCreated = {
+                showAddBudgetDialog = false
+                budgetRefreshRequest++
+            }
+        )
     }
 
     enlargedCardKey?.let { cardKey ->
