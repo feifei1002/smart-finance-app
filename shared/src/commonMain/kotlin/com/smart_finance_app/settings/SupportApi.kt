@@ -11,8 +11,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.CancellationException
 
-/** Must match MAX_MESSAGE_LENGTH on the server (SupportMessages.kt). */
 internal const val SUPPORT_MESSAGE_MAX_LENGTH = 2000
 
 @Serializable
@@ -85,6 +85,8 @@ class SupportApi(baseUrl: String, private val client: HttpClient) {
                 HttpStatusCode.BadRequest      -> SendSupportMessageResult.Failure(StringKey.COMMON_ERROR_INVALID_REQUEST)
                 else                           -> SendSupportMessageResult.Failure(StringKey.SUPPORT_ERROR_SEND_FAILED)
             }
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
             SendSupportMessageResult.Failure(StringKey.COMMON_ERROR_SERVER)
         }
