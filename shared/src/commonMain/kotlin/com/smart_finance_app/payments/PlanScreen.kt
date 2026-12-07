@@ -21,6 +21,8 @@ import smart_finance_app.shared.generated.resources.star
 import com.smart_finance_app.StringKey
 import com.smart_finance_app.appStringResource
 
+
+private const val SHOW_BASIC_PLAN = false
 @Composable
 fun PlanScreen(
     subscriptionStatus: String,
@@ -52,7 +54,7 @@ fun PlanScreen(
         PlanFeature(appStringResource(StringKey.PLAN_FREE_FEATURE_2)),
         PlanFeature(appStringResource(StringKey.PLAN_FREE_FEATURE_3)),
         PlanFeature(appStringResource(StringKey.PLAN_FREE_FEATURE_4)),
-        PlanFeature(appStringResource(StringKey.PLAN_FREE_FEATURE_5), comingSoon = true),
+        PlanFeature(appStringResource(StringKey.PLAN_FREE_FEATURE_5)),
     )
 
     // Features 9 and 10 carry a "coming soon" badge; the rest are straightforward
@@ -100,18 +102,20 @@ fun PlanScreen(
                 comingSoonBadge   = comingSoonBadge
             )
 
-            PlanCard(
-                title             = basicTitleStr,
-                subtitle          = basicSubtitleStr,
-                price             = basicPriceStr,
-                priceDetailTop    = basicDetailTopStr,
-                priceDetailBottom = basicDetailBotStr,
-                buttonText        = basicButtonStr,
-                enabled           = false,           // Always disabled for MVP
-                starCount         = 2,
-                features          = basicFeatures,
-                comingSoonBadge   = comingSoonBadge
-            )
+            if (SHOW_BASIC_PLAN) {
+                PlanCard(
+                    title             = basicTitleStr,
+                    subtitle          = basicSubtitleStr,
+                    price             = basicPriceStr,
+                    priceDetailTop    = basicDetailTopStr,
+                    priceDetailBottom = basicDetailBotStr,
+                    buttonText        = basicButtonStr,
+                    enabled           = false,           // Always disabled for MVP
+                    starCount         = 2,
+                    features          = basicFeatures,
+                    comingSoonBadge   = comingSoonBadge
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
