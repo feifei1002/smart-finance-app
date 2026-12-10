@@ -309,6 +309,7 @@ internal fun MobileDashboard(
     ratesWarning: String? = null,
     accountChoices: List<AccountOverview> = state.accounts,
     onRetryRates: () -> Unit = {},
+    onAddAccountClicked: (() -> Unit)? = null,
 ) {
     val greeting = rememberGreeting()
     val scope    = rememberCoroutineScope()
@@ -698,6 +699,17 @@ internal fun MobileDashboard(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        onAddAccountClicked?.let { addAccount ->
+            item(key = "empty_accounts_action") {
+                Button(
+                    onClick = addAccount,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(appStringResource(StringKey.MANUAL_ACCOUNTS_ADD))
                 }
             }
         }
@@ -1139,6 +1151,7 @@ internal fun DesktopDashboard(
     accountChoices: List<AccountOverview> = state.accounts,
     onRetryRates: () -> Unit = {},
     onOpenAccountsClicked: () -> Unit,
+    onAddAccountClicked: (() -> Unit)? = null,
 ) {
     val greeting = rememberGreeting()
     val scope = rememberCoroutineScope()
@@ -1452,6 +1465,17 @@ internal fun DesktopDashboard(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        onAddAccountClicked?.let { addAccount ->
+            item(key = "empty_accounts_action") {
+                Button(
+                    onClick = addAccount,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(appStringResource(StringKey.MANUAL_ACCOUNTS_ADD))
                 }
             }
         }

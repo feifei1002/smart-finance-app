@@ -128,17 +128,27 @@ internal fun ManualDashboardScreen(
             }
             else -> {
                 Column(Modifier.fillMaxSize()) {
-                    if (data?.accounts?.none { !it.isDeleted } == true) {
-                        Button(onClick = onAddAccountClicked, modifier = Modifier.padding(horizontal = 20.dp)) {
-                            Text(appStringResource(StringKey.MANUAL_ACCOUNTS_ADD))
-                        }
-                    }
                     if (compact) MobileDashboard(
-                        state = state, userName = userName, userId = userId, api = api, budgetApi = budgetApi,
-                        authToken = authToken, spendingPeriod = period, selectedAccounts = selected,
-                        onAccountsChanged = { selected = it }, onPeriodSelected = { period = it },
-                        onViewAllTransactionsClicked = onViewAllTransactionsClicked, exchangeRates = rates,
-                        accountChoices = choices, onRetryRates = { retry++ }
+                        state = state,
+                        userName = userName,
+                        userId = userId,
+                        api = api,
+                        budgetApi = budgetApi,
+                        authToken = authToken,
+                        spendingPeriod = period,
+                        selectedAccounts = selected,
+                        onAccountsChanged = { selected = it },
+                        onPeriodSelected = { period = it },
+                        onViewAllTransactionsClicked = onViewAllTransactionsClicked,
+                        exchangeRates = rates,
+                        accountChoices = choices,
+                        onRetryRates = { retry++ },
+                        onAddAccountClicked =
+                            if (data?.accounts?.none { !it.isDeleted } == true) {
+                                onAddAccountClicked
+                            } else {
+                                null
+                            },
                     ) else DesktopDashboard(
                         state = state,
                         userName = userName,
@@ -155,6 +165,12 @@ internal fun ManualDashboardScreen(
                         accountChoices = choices,
                         onRetryRates = { retry++ },
                         onOpenAccountsClicked = onAddAccountClicked,
+                        onAddAccountClicked =
+                            if (data?.accounts?.none { !it.isDeleted } == true) {
+                                onAddAccountClicked
+                            } else {
+                                null
+                            },
                     )
                 }
             }
